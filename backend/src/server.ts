@@ -8,11 +8,10 @@ import { rateLimit } from "express-rate-limit";
 import { sql } from "drizzle-orm";
 import cookieParser from "cookie-parser";
 
-
-
 import pollRoutes from "./routes/polls.routes.js";
 import { db } from "./db/index.js";
 import authRoutes from "./routes/auth.routes.js";
+import { startPollExpiryChecker } from "./services/poll-expiry.service.js";
 
 const PORT = process.env.PORT ?? 8000;
 const app = express();
@@ -58,4 +57,5 @@ app.use("/api/polls", pollRoutes);
 
 app.listen(PORT, () => {
   console.log(`server is up and running on PORT:${PORT}`);
+  startPollExpiryChecker();
 });

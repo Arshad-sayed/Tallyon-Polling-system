@@ -1,12 +1,11 @@
 import type { Request, Response } from "express";
 import { db } from "../db/index.js";
-import { polls, pollsOptions } from "../db/schema.js";
+import { polls, pollsOptions, users } from "../db/schema.js";
 import {
   createPollSchema,
   pollIdSchema,
 } from "../validators/poll.validator.js";
 import { eq, and } from "drizzle-orm";
-import { success } from "zod";
 
 export const createPoll = async (req: Request, res: Response) => {
   const validation = createPollSchema.safeParse(req.body);
@@ -239,6 +238,84 @@ export const stopPoll = async (req: Request, res: Response) => {
     return res.status(500).json({
       success: false,
       message: "Failed to stop poll",
+    });
+  }
+};
+
+export const getPublicPoll = async (req: Request, res: Response) => {
+  const validation = pollIdSchema.safeParse(req.params.pollId);
+
+  if (!validation.success) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid poll ID",
+    });
+  }
+
+  const pollId = validation.data;
+
+  try {
+    const [poll] = await db
+      .select({
+        id: polls.id,
+        question: polls.question,
+        status: polls.status,
+        duration: polls.duration,
+        startedAt: polls.startedAt,
+        endsAt: polls.endsAt,
+        hostName: users.name,
+      })
+      .from(polls)
+      .innerJoin(users, eq(polls.adminId, users.id))
+      .where(eq(polls.id, pollId))
+      .limit(1);
+
+    if (!poll) {
+      return res.status(404).json({
+        success: false,
+        message: "Poll not found",
+      });
+    }
+
+    if (poll.status === "active" && poll.endsAt && poll.endsAt <= new Date()) {
+      const [updatedPoll] = await db
+        .update(polls)
+        .set({ status: "completed" })
+        .where(and(eq(polls.id, pollId), eq(polls.status, "active")))
+        .returning({
+          status: polls.status,
+        });
+
+      if (updatedPoll) {
+        poll.status = updatedPoll.status;
+      }
+    }
+
+    const options = await db
+      .select({
+        id: pollsOptions.id,
+        optionText: pollsOptions.optionText,
+      })
+      .from(pollsOptions)
+      .where(eq(pollsOptions.pollId, pollId));
+
+    return res.status(200).json({
+      success: true,
+      message:
+        poll.status === "completed"
+          ? "This poll has ended"
+          : "Poll fetched successfully",
+      poll: {
+        ...poll,
+        options,
+      },
+    });
+  } catch (error) {
+    console.error("Get public poll error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch public poll",
     });
   }
 };

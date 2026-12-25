@@ -67,7 +67,7 @@ export const callbackHandler = async (req: Request, res: Response) => {
       return res.status(userResponse.status).json(user);
     }
 
-    const sessionToken = await createSession(user.sub);
+    const sessionToken = await createSession(user.sub, user.name);
 
     res.cookie("sessionId", sessionToken, {
       httpOnly: true,
@@ -86,7 +86,6 @@ export const callbackHandler = async (req: Request, res: Response) => {
     });
   }
 };
-
 
 export const logoutHandler = async (req: Request, res: Response) => {
   const sessionToken = req.cookies?.sessionId;
@@ -111,5 +110,5 @@ export const getMeHandler = (req: Request, res: Response) => {
   return res.status(200).json({
     success: true,
     userId: res.locals.userId,
-  })
+  });
 };

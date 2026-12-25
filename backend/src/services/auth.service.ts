@@ -7,7 +7,7 @@ const hashSessionToken = (token: string) => {
   return createHash("sha256").update(token).digest("hex");
 };
 
-const getOrCreateUser = async (authbaseSub: string) => {
+const getOrCreateUser = async (authbaseSub: string, name: string) => {
   const [existingUser] = await db
     .select()
     .from(users)
@@ -15,19 +15,24 @@ const getOrCreateUser = async (authbaseSub: string) => {
     .limit(1);
 
   if (existingUser) {
+    await db
+      .update(users)
+      .set({ name })
+      .where(eq(users.id, existingUser.id));
+
     return existingUser.id;
   }
 
   const [newUser] = await db
     .insert(users)
-    .values({ authbaseSub })
+    .values({ authbaseSub, name })
     .returning({ id: users.id });
 
   return newUser.id;
 };
 
-export const createSession = async (authbaseSub: string) => {
-  const userId = await getOrCreateUser(authbaseSub);
+export const createSession = async (authbaseSub: string,name:string) => {
+  const userId = await getOrCreateUser(authbaseSub,name);
 
   const sessionToken = randomBytes(32).toString("hex");
   const sessionTokenHash = hashSessionToken(sessionToken);

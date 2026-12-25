@@ -8,6 +8,7 @@ import {
 
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
+  name: varchar("name"),
   authbaseSub: varchar("authbase_sub").notNull().unique(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
