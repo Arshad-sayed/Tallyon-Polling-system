@@ -1,0 +1,244 @@
+import type { Request, Response } from "express";
+import { db } from "../db/index.js";
+import { polls, pollsOptions } from "../db/schema.js";
+import {
+  createPollSchema,
+  pollIdSchema,
+} from "../validators/poll.validator.js";
+import { eq, and } from "drizzle-orm";
+import { success } from "zod";
+
+export const createPoll = async (req: Request, res: Response) => {
+  const validation = createPollSchema.safeParse(req.body);
+
+  if (!validation.success) {
+    return res.status(400).json({
+      success: false,
+      message: "invalid poll data",
+      errors: validation.error.flatten().fieldErrors,
+    });
+  }
+
+  const { question, duration, options } = validation.data;
+  const adminId = res.locals.userId;
+
+  try {
+    const result = await db.transaction(async (tx) => {
+      const [poll] = await tx
+        .insert(polls)
+        .values({ adminId, question, duration, status: "pending" })
+        .returning();
+
+      const createdOptions = await tx
+        .insert(pollsOptions)
+        .values(
+          options.map((optionText) => ({
+            pollId: poll.id,
+            optionText,
+          })),
+        )
+        .returning();
+
+      return {
+        ...poll,
+        options: createdOptions,
+      };
+    });
+    return res.status(201).json({
+      success: true,
+      message: "Poll created successfully",
+      poll: result,
+    });
+  } catch (error) {
+    console.error("Create poll error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to create poll",
+    });
+  }
+};
+
+export const getAdminPolls = async (req: Request, res: Response) => {
+  const adminId = res.locals.userId;
+
+  try {
+    const adminPolls = await db
+      .select()
+      .from(polls)
+      .where(eq(polls.adminId, adminId));
+
+    return res.status(200).json({
+      success: true,
+      polls: adminPolls,
+    });
+  } catch (error) {
+    console.error("Get admin polls error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch polls",
+    });
+  }
+};
+
+export const getPollById = async (req: Request, res: Response) => {
+  const validation = pollIdSchema.safeParse(req.params.pollId);
+
+  if (!validation.success) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid poll ID",
+    });
+  }
+
+  const pollId = validation.data;
+  const adminId = res.locals.userId;
+
+  try {
+    const [poll] = await db
+      .select()
+      .from(polls)
+      .where(and(eq(polls.id, pollId), eq(polls.adminId, adminId)))
+      .limit(1);
+
+    if (!poll) {
+      return res.status(404).json({
+        success: false,
+        message: "Poll not found",
+      });
+    }
+
+    const options = await db
+      .select()
+      .from(pollsOptions)
+      .where(eq(pollsOptions.pollId, pollId));
+
+    return res.status(200).json({
+      success: true,
+      poll: {
+        ...poll,
+        options,
+      },
+    });
+  } catch (error) {
+    console.error("Get poll by ID error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch poll",
+    });
+  }
+};
+
+export const startPoll = async (req: Request, res: Response) => {
+  const validation = pollIdSchema.safeParse(req.params.pollId);
+
+  if (!validation.success) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid poll ID",
+    });
+  }
+
+  const pollId = validation.data;
+  const adminId = res.locals.userId;
+
+  try {
+    const [poll] = await db
+      .select()
+      .from(polls)
+      .where(and(eq(polls.id, pollId), eq(polls.adminId, adminId)))
+      .limit(1);
+
+    if (!poll) {
+      return res.status(404).json({
+        success: false,
+        message: "Poll not found",
+      });
+    }
+
+    if (poll.status !== "pending") {
+      return res.status(400).json({
+        success: false,
+        message: "Only pending polls can be started",
+      });
+    }
+
+    const startedAt = new Date();
+    const endsAt = new Date(startedAt.getTime() + poll.duration * 1000);
+
+    const [updatedPoll] = await db
+      .update(polls)
+      .set({ status: "active", startedAt, endsAt })
+      .where(eq(polls.id, pollId))
+      .returning();
+    return res.status(200).json({
+      success: true,
+      message: "Poll started successfully",
+      poll: updatedPoll,
+    });
+  } catch (error) {
+    console.error("Start poll error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to start poll",
+    });
+  }
+};
+
+export const stopPoll = async (req: Request, res: Response) => {
+  const validation = pollIdSchema.safeParse(req.params.pollId);
+
+  if (!validation.success) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid poll ID",
+    });
+  }
+
+  const pollId = validation.data;
+  const adminId = res.locals.userId;
+
+  try {
+    const [poll] = await db
+      .select()
+      .from(polls)
+      .where(and(eq(polls.id, pollId), eq(polls.adminId, adminId)))
+      .limit(1);
+
+    if (!poll) {
+      return res.status(404).json({
+        success: false,
+        message: "Poll not found",
+      });
+    }
+
+    if (poll.status !== "active") {
+      return res.status(400).json({
+        success: false,
+        message: "Only active polls can be stopped",
+      });
+    }
+
+    const [updatedPoll] = await db
+      .update(polls)
+      .set({ status: "completed", endsAt: new Date() })
+      .where(eq(polls.id, pollId))
+      .returning();
+
+    return res.status(200).json({
+      success: true,
+      message: "Poll stopped successfully",
+      poll: updatedPoll,
+    });
+  } catch (error) {
+    console.error("Stop poll error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to stop poll",
+    });
+  }
+};

@@ -1,0 +1,17 @@
+import { z } from "zod";
+
+export const createPollSchema = z.object({
+  question: z.string().trim().min(1, "Question is required"),
+
+  duration: z
+    .number()
+    .int("duration must be an integer")
+    .positive("Duration must be greated than zero")
+    .max(300, "Maximum poll duration is 300 seconds"),
+
+  options: z
+    .array(z.string().trim().min(1, "Option cannot be empty"))
+    .length(2, "A poll must have exactly two options"),
+});
+
+export const pollIdSchema = z.string().uuid("Invalid poll ID");

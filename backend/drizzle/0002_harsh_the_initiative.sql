@@ -1,0 +1,1 @@
+ALTER TABLE "polls" RENAME COLUMN "integer" TO "duration";

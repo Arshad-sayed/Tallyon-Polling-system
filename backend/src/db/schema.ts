@@ -20,7 +20,7 @@ export const polls = pgTable("polls", {
 
   question: varchar("question").notNull(),
   status: varchar("status").notNull(),
-  duration: integer("integer").notNull(),
+  duration: integer("duration").notNull(),
 
   startedAt: timestamp("started_at"),
   endsAt: timestamp("ends_at"),
