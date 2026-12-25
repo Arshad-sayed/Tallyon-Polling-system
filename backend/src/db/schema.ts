@@ -1,0 +1,55 @@
+import {
+  pgTable,
+  uuid,
+  varchar,
+  timestamp,
+  integer,
+} from "drizzle-orm/pg-core";
+
+export const users = pgTable("users", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  authbaseSub: varchar("authbase_sub").notNull().unique(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const polls = pgTable("polls", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  adminId: uuid("admin_id")
+    .notNull()
+    .references(() => users.id),
+
+  question: varchar("question").notNull(),
+  status: varchar("status").notNull(),
+  duration: integer("integer").notNull(),
+
+  startedAt: timestamp("started_at"),
+  endsAt: timestamp("ends_at"),
+
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const pollsOptions = pgTable("polls_options", {
+  id: uuid("id").primaryKey().defaultRandom(),
+
+  pollId: uuid("poll_id")
+    .notNull()
+    .references(() => polls.id),
+
+  optionText: varchar("option_text").notNull(),
+});
+
+export const votes = pgTable("votes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+
+  pollId: uuid("poll_id")
+    .notNull()
+    .references(() => polls.id),
+
+  optionId: uuid("option_id")
+    .notNull()
+    .references(() => pollsOptions.id),
+
+  participantName: varchar("participant_name").notNull(),
+
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
