@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { createSession } from "../services/auth.service.js";
+import { createSession, deleteSession } from "../services/auth.service.js";
 
 export const loginHandler = (req: Request, res: Response) => {
   const AUTHBASE_URL = process.env.AUTHBASE_URL;
@@ -16,7 +16,6 @@ export const loginHandler = (req: Request, res: Response) => {
 
   return res.redirect(loginUrl);
 };
-
 
 export const callbackHandler = async (req: Request, res: Response) => {
   const { code } = req.query;
@@ -77,9 +76,7 @@ export const callbackHandler = async (req: Request, res: Response) => {
       maxAge: 24 * 60 * 60 * 1000,
     });
 
-    return res.redirect(
-      process.env.FRONTEND_URL || "http://localhost:5173",
-    );
+    return res.redirect(process.env.FRONTEND_URL || "http://localhost:5173");
   } catch (error) {
     console.error("Authbase callback error:", error);
 
@@ -88,4 +85,31 @@ export const callbackHandler = async (req: Request, res: Response) => {
       message: "Authentication failed",
     });
   }
+};
+
+
+export const logoutHandler = async (req: Request, res: Response) => {
+  const sessionToken = req.cookies?.sessionId;
+
+  if (sessionToken) {
+    await deleteSession(sessionToken);
+  }
+
+  res.clearCookie("sessionId", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+  });
+
+  return res.status(200).json({
+    success: true,
+    message: "Logged out successfully",
+  });
+};
+
+export const getMeHandler = (req: Request, res: Response) => {
+  return res.status(200).json({
+    success: true,
+    userId: res.locals.userId,
+  });
 };
