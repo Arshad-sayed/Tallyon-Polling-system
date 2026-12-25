@@ -6,14 +6,19 @@ import cors from "cors";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
 import { sql } from "drizzle-orm";
+import cookieParser from "cookie-parser";
+
+
 
 import pollRoutes from "./routes/polls.routes.js";
 import { db } from "./db/index.js";
+import authRoutes from "./routes/auth.routes.js";
 
 const PORT = process.env.PORT ?? 8000;
 const app = express();
 
 app.use(express.json());
+app.use(cookieParser());
 
 app.use(cors({ origin: process.env.FRONTEND_URL }));
 app.use(helmet());
@@ -35,7 +40,7 @@ app.get("/health", async (req, res) => {
     await db.execute(sql`SELECT 1`);
     res.status(200).json({
       success: true,
-      message: "server is up and running",
+      message: "server and DATABASE are healthy",
     });
   } catch (error) {
     res.status(503).json({
@@ -45,6 +50,9 @@ app.get("/health", async (req, res) => {
   }
 });
 
+// auth routes
+
+app.use("/api/auth", authRoutes);
 // POLLS routes
 app.use("/api/polls", pollRoutes);
 

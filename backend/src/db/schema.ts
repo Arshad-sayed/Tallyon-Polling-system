@@ -53,3 +53,21 @@ export const votes = pgTable("votes", {
 
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
+
+export const sessions = pgTable("sessions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+
+  sessionTokenHash: varchar("session_token_hash", {
+    length: 64,
+  })
+    .notNull()
+    .unique(),
+
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id),
+
+  expiresAt: timestamp("expires_at").notNull(),
+
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});

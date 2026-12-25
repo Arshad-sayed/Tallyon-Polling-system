@@ -1,0 +1,14 @@
+import { Router } from "express";
+import {
+  loginHandler,
+  callbackHandler,
+} from "../controllers/auth.controller.js";
+
+
+const router = Router();
+
+router.get("/login", loginHandler);
+
+router.get("/callback", callbackHandler);
+
+export default router;
