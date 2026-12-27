@@ -1,6 +1,6 @@
-import { and, eq, lte } from "drizzle-orm";
+import { and, eq, lte, count } from "drizzle-orm";
 import { db } from "../db/index.js";
-import { polls } from "../db/schema.js";
+import { polls, participants, pollsOptions, votes } from "../db/schema.js";
 
 export const findPollById = async (pollId: string) => {
   return db.select().from(polls).where(eq(polls.id, pollId)).limit(1);
@@ -30,3 +30,71 @@ export const completePollIfExpired = async (pollId: string) => {
   return Boolean(poll);
 };
 
+export const getTotalParticipants = async (pollId: string) => {
+  const [result] = await db
+    .select({ total: count() })
+    .from(participants)
+    .where(eq(participants.pollId, pollId));
+
+  return result.total;
+};
+
+export const getTotalVotes = async (pollId: string) => {
+  const [result] = await db
+    .select({ total: count() })
+    .from(votes)
+    .where(eq(votes.pollId, pollId));
+
+  return result.total;
+};
+
+export const getOptionVoteCounts = async (pollId: string) => {
+  return db
+    .select({
+      optionId: votes.optionId,
+      total: count(),
+    })
+    .from(votes)
+    .where(eq(votes.pollId, pollId))
+    .groupBy(votes.optionId);
+};
+
+export const getPollOptions = async (pollId: string) => {
+  return db
+    .select({
+      id: pollsOptions.id,
+      text: pollsOptions.optionText,
+    })
+    .from(pollsOptions)
+    .where(eq(pollsOptions.pollId, pollId));
+};
+
+export const getPollResults = async (pollId: string) => {
+    
+  const [totalParticipants, totalVotes, optionVoteCounts, options] =
+    await Promise.all([
+      getTotalParticipants(pollId),
+      getTotalVotes(pollId),
+      getOptionVoteCounts(pollId),
+      getPollOptions(pollId),
+    ]);
+
+  return {
+    totalParticipants,
+    totalVotes,
+    options: options.map((option) => {
+      const votes =
+        optionVoteCounts.find((item) => item.optionId === option.id)?.total ??
+        0;
+
+      return {
+        ...option,
+        votes,
+        percentage:
+          totalVotes === 0
+            ? 0
+            : Number(((votes / totalVotes) * 100).toFixed(2)),
+      };
+    }),
+  };
+};

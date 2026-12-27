@@ -20,6 +20,7 @@ import {
   findPollById,
   findAdminPollById,
   completePollIfExpired,
+  getPollResults,
 } from "../services/poll.service.js";
 
 import { findParticipantById } from "../services/participant.service.js";
@@ -121,16 +122,47 @@ export const getPollById = async (req: Request, res: Response) => {
       });
     }
 
-    const options = await db
-      .select()
-      .from(pollsOptions)
-      .where(eq(pollsOptions.pollId, pollId));
+    const [results, pollParticipants] = await Promise.all([
+      getPollResults(pollId),
+
+      db
+        .select({
+          id: participants.id,
+          name: participants.name,
+          joinedAt: participants.joinedAt,
+        })
+        .from(participants)
+        .where(eq(participants.pollId, pollId)),
+    ]);
+
+    const participantList = await Promise.all(
+      pollParticipants.map(async (participant) => {
+        const [vote] = await db
+          .select({ id: votes.id })
+          .from(votes)
+          .where(
+            and(
+              eq(votes.pollId, pollId),
+              eq(votes.participantId, participant.id),
+            ),
+          )
+          .limit(1);
+
+        return {
+          ...participant,
+          hasVoted: Boolean(vote),
+        };
+      }),
+    );
 
     return res.status(200).json({
       success: true,
       poll: {
         ...poll,
-        options,
+        options: results.options,
+        totalParticipants: results.totalParticipants,
+        totalVotes: results.totalVotes,
+        participants: participantList,
       },
     });
   } catch (error) {
@@ -499,6 +531,41 @@ export const submitVote = async (req: Request, res: Response) => {
     return res.status(500).json({
       success: false,
       message: "Failed to submit vote",
+    });
+  }
+};
+
+export const getPollResultHandler = async (req: Request, res: Response) => {
+  const validation = pollIdSchema.safeParse(req.params.pollId);
+
+  if (!validation.success) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid poll ID",
+    });
+  }
+
+  try {
+    const [poll] = await findPollById(validation.data);
+
+    if (!poll) {
+      return res.status(404).json({
+        success: false,
+        message: "Poll not found",
+      });
+    }
+    const results = await getPollResults(validation.data);
+
+    return res.status(200).json({
+      success: true,
+      results,
+    });
+  } catch (error) {
+    console.error("Get poll results error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch poll results",
     });
   }
 };
