@@ -25,3 +25,8 @@ export const participantSchema = z.object({
 
   participantId: z.string().uuid("Invalid participant ID"),
 });
+
+export const voteSchema = z.object({
+  participantId: z.string().uuid("Invalid participant ID"),
+  optionId: z.string().uuid("Invalid option ID"),
+});

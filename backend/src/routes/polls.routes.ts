@@ -8,6 +8,7 @@ import {
   startPoll,
   stopPoll,
   getPublicPoll,
+  registerParticipant,
 } from "../controllers/poll.controller.js";
 
 const router = Router();
@@ -18,5 +19,6 @@ router.get("/:pollId", authenticate, getPollById);
 router.post("/:pollId/start", authenticate, startPoll);
 router.post("/:pollId/stop", authenticate, stopPoll);
 router.get("/:pollId/public", getPublicPoll);
+router.post("/:pollId/participants", registerParticipant);
 
 export default router;

@@ -1,12 +1,28 @@
 import type { Request, Response } from "express";
+import { eq, and } from "drizzle-orm";
+
 import { db } from "../db/index.js";
-import { polls, pollsOptions, users, participants } from "../db/schema.js";
+import {
+  polls,
+  pollsOptions,
+  users,
+  participants,
+  votes,
+} from "../db/schema.js";
 import {
   createPollSchema,
   pollIdSchema,
   participantSchema,
+  voteSchema,
 } from "../validators/poll.validator.js";
-import { eq, and } from "drizzle-orm";
+
+import {
+  findPollById,
+  findAdminPollById,
+  completePollIfExpired,
+} from "../services/poll.service.js";
+
+import { findParticipantById } from "../services/participant.service.js";
 
 export const createPoll = async (req: Request, res: Response) => {
   const validation = createPollSchema.safeParse(req.body);
@@ -96,11 +112,7 @@ export const getPollById = async (req: Request, res: Response) => {
   const adminId = res.locals.userId;
 
   try {
-    const [poll] = await db
-      .select()
-      .from(polls)
-      .where(and(eq(polls.id, pollId), eq(polls.adminId, adminId)))
-      .limit(1);
+    const [poll] = await findAdminPollById(pollId, adminId);
 
     if (!poll) {
       return res.status(404).json({
@@ -145,11 +157,7 @@ export const startPoll = async (req: Request, res: Response) => {
   const adminId = res.locals.userId;
 
   try {
-    const [poll] = await db
-      .select()
-      .from(polls)
-      .where(and(eq(polls.id, pollId), eq(polls.adminId, adminId)))
-      .limit(1);
+    const [poll] = await findAdminPollById(pollId, adminId);
 
     if (!poll) {
       return res.status(404).json({
@@ -202,11 +210,7 @@ export const stopPoll = async (req: Request, res: Response) => {
   const adminId = res.locals.userId;
 
   try {
-    const [poll] = await db
-      .select()
-      .from(polls)
-      .where(and(eq(polls.id, pollId), eq(polls.adminId, adminId)))
-      .limit(1);
+    const [poll] = await findAdminPollById(pollId, adminId);
 
     if (!poll) {
       return res.status(404).json({
@@ -279,17 +283,8 @@ export const getPublicPoll = async (req: Request, res: Response) => {
     }
 
     if (poll.status === "active" && poll.endsAt && poll.endsAt <= new Date()) {
-      const [updatedPoll] = await db
-        .update(polls)
-        .set({ status: "completed" })
-        .where(and(eq(polls.id, pollId), eq(polls.status, "active")))
-        .returning({
-          status: polls.status,
-        });
-
-      if (updatedPoll) {
-        poll.status = updatedPoll.status;
-      }
+      await completePollIfExpired(pollId);
+      poll.status = "completed";
     }
 
     const options = await db
@@ -345,11 +340,7 @@ export const registerParticipant = async (req: Request, res: Response) => {
   const { name, participantId } = validation.data;
 
   try {
-    const [poll] = await db
-      .select()
-      .from(polls)
-      .where(eq(polls.id, pollId))
-      .limit(1);
+    const [poll] = await findPollById(pollId);
 
     if (!poll) {
       return res.status(404).json({
@@ -359,10 +350,7 @@ export const registerParticipant = async (req: Request, res: Response) => {
     }
 
     if (poll.status === "active" && poll.endsAt && poll.endsAt <= new Date()) {
-      await db
-        .update(polls)
-        .set({ status: "completed" })
-        .where(and(eq(polls.id, pollId), eq(polls.status, "active")));
+      await completePollIfExpired(pollId);
 
       return res.status(400).json({
         success: false,
@@ -391,16 +379,11 @@ export const registerParticipant = async (req: Request, res: Response) => {
       });
     }
 
-    const [existingParticipant] = await db
-      .select()
-      .from(participants)
-      .where(
-        and(
-          eq(participants.pollId, pollId),
-          eq(participants.participantId, participantId),
-        ),
-      )
-      .limit(1);
+    const existingParticipant = await findParticipantById(
+      pollId,
+      participantId,
+    );
+
     return res.status(200).json({
       success: true,
       message: "Participant already registered",
@@ -412,6 +395,110 @@ export const registerParticipant = async (req: Request, res: Response) => {
     return res.status(500).json({
       success: false,
       message: "Failed to register participant",
+    });
+  }
+};
+
+export const submitVote = async (req: Request, res: Response) => {
+  const pollValidation = pollIdSchema.safeParse(req.params.pollId);
+
+  if (!pollValidation.success) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid poll ID",
+    });
+  }
+  const validation = voteSchema.safeParse(req.body);
+
+  if (!validation.success) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid vote data",
+      errors: validation.error.flatten().fieldErrors,
+    });
+  }
+
+  const pollId = pollValidation.data;
+  const { participantId, optionId } = validation.data;
+
+  try {
+    const [poll] = await findPollById(pollId);
+
+    if (!poll) {
+      return res.status(404).json({
+        success: false,
+        message: "Poll not found",
+      });
+    }
+
+    if (poll.status === "active" && poll.endsAt && poll.endsAt <= new Date()) {
+      await completePollIfExpired(pollId);
+
+      return res.status(400).json({
+        success: false,
+        message: "This poll has ended",
+      });
+    }
+
+    if (poll.status !== "active") {
+      return res.status(400).json({
+        success: false,
+        message: "Poll is not active",
+      });
+    }
+
+    const participant = await findParticipantById(pollId, participantId);
+
+    if (!participant) {
+      return res.status(404).json({
+        success: false,
+        message: "Participant not registered",
+      });
+    }
+
+    const [option] = await db
+      .select()
+      .from(pollsOptions)
+      .where(
+        and(eq(pollsOptions.id, optionId), eq(pollsOptions.pollId, pollId)),
+      )
+      .limit(1);
+
+    if (!option) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid option for this poll",
+      });
+    }
+
+    const [vote] = await db
+      .insert(votes)
+      .values({
+        pollId,
+        optionId,
+        participantId: participant.id,
+      })
+      .onConflictDoNothing()
+      .returning();
+
+    if (!vote) {
+      return res.status(409).json({
+        success: false,
+        message: "You have already voted",
+      });
+    }
+
+    return res.status(201).json({
+      success: true,
+      message: "Vote submitted successfully",
+      vote,
+    });
+  } catch (error) {
+    console.error("Submit vote error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to submit vote",
     });
   }
 };
