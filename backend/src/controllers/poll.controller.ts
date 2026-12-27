@@ -122,7 +122,7 @@ export const getPollById = async (req: Request, res: Response) => {
       });
     }
 
-    const [results, pollParticipants] = await Promise.all([
+    const [results, pollParticipants, votedParticipants] = await Promise.all([
       getPollResults(pollId),
 
       db
@@ -133,27 +133,23 @@ export const getPollById = async (req: Request, res: Response) => {
         })
         .from(participants)
         .where(eq(participants.pollId, pollId)),
+
+      db
+        .select({
+          participantId: votes.participantId,
+        })
+        .from(votes)
+        .where(eq(votes.pollId, pollId)),
     ]);
 
-    const participantList = await Promise.all(
-      pollParticipants.map(async (participant) => {
-        const [vote] = await db
-          .select({ id: votes.id })
-          .from(votes)
-          .where(
-            and(
-              eq(votes.pollId, pollId),
-              eq(votes.participantId, participant.id),
-            ),
-          )
-          .limit(1);
-
-        return {
-          ...participant,
-          hasVoted: Boolean(vote),
-        };
-      }),
+    const votedParticipantIds = new Set(
+      votedParticipants.map((vote) => vote.participantId),
     );
+
+    const participantList = pollParticipants.map((participant) => ({
+      ...participant,
+      hasVoted: votedParticipantIds.has(participant.id),
+    }));
 
     return res.status(200).json({
       success: true,
