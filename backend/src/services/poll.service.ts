@@ -70,7 +70,6 @@ export const getPollOptions = async (pollId: string) => {
 };
 
 export const getPollResults = async (pollId: string) => {
-    
   const [totalParticipants, totalVotes, optionVoteCounts, options] =
     await Promise.all([
       getTotalParticipants(pollId),
@@ -97,4 +96,33 @@ export const getPollResults = async (pollId: string) => {
       };
     }),
   };
+};
+
+export const getAdminPollStats = async (adminId: string) => {
+  const pollCount = await db
+    .select({ status: polls.status, total: count() })
+    .from(polls)
+    .where(eq(polls.adminId, adminId))
+    .groupBy(polls.status);
+
+  const stats = {
+    totalHosted: 0,
+    active: 0,
+    pending: 0,
+    completed: 0,
+  };
+
+  for (const poll of pollCount) {
+    stats.totalHosted += poll.total;
+
+    if (
+      poll.status === "active" ||
+      poll.status === "pending" ||
+      poll.status === "completed"
+    ) {
+      stats[poll.status] = poll.total;
+    }
+  }
+
+  return stats;
 };

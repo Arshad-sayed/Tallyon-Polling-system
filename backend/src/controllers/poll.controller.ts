@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { eq, and } from "drizzle-orm";
+import { eq, and, lte } from "drizzle-orm";
 
 import { db } from "../db/index.js";
 import {
@@ -21,6 +21,7 @@ import {
   findAdminPollById,
   completePollIfExpired,
   getPollResults,
+  getAdminPollStats,
 } from "../services/poll.service.js";
 
 import { findParticipantById } from "../services/participant.service.js";
@@ -80,6 +81,19 @@ export const getAdminPolls = async (req: Request, res: Response) => {
   const adminId = res.locals.userId;
 
   try {
+    const now = new Date();
+
+    await db
+      .update(polls)
+      .set({ status: "completed" })
+      .where(
+        and(
+          eq(polls.adminId, adminId),
+          eq(polls.status, "active"),
+          lte(polls.endsAt, now),
+        ),
+      );
+
     const adminPolls = await db
       .select()
       .from(polls)
@@ -120,6 +134,11 @@ export const getPollById = async (req: Request, res: Response) => {
         success: false,
         message: "Poll not found",
       });
+    }
+
+    if (poll.status === "active" && poll.endsAt && poll.endsAt <= new Date()) {
+      await completePollIfExpired(pollId);
+      poll.status = "completed";
     }
 
     const [results, pollParticipants, votedParticipants] = await Promise.all([
@@ -562,6 +581,38 @@ export const getPollResultHandler = async (req: Request, res: Response) => {
     return res.status(500).json({
       success: false,
       message: "Failed to fetch poll results",
+    });
+  }
+};
+
+export const getAdminPollStatsHandler = async (req: Request, res: Response) => {
+  const adminId = res.locals.userId;
+
+  try {
+    const now = new Date();
+
+    await db
+      .update(polls)
+      .set({ status: "completed" })
+      .where(
+        and(
+          eq(polls.adminId, adminId),
+          eq(polls.status, "active"),
+          lte(polls.endsAt, now),
+        ),
+      );
+
+    const stats = await getAdminPollStats(adminId);
+    return res.status(200).json({
+      success: true,
+      stats,
+    });
+  } catch (error) {
+    console.error("Get admin poll stats error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch poll statistics",
     });
   }
 };
