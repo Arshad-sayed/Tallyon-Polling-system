@@ -15,3 +15,13 @@ export const createPollSchema = z.object({
 });
 
 export const pollIdSchema = z.string().uuid("Invalid poll ID");
+
+export const participantSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, "Name is required")
+    .max(20, "Name cannot exceed 20 characters "),
+
+  participantId: z.string().uuid("Invalid participant ID"),
+});

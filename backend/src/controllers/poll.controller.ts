@@ -1,9 +1,10 @@
 import type { Request, Response } from "express";
 import { db } from "../db/index.js";
-import { polls, pollsOptions, users } from "../db/schema.js";
+import { polls, pollsOptions, users, participants } from "../db/schema.js";
 import {
   createPollSchema,
   pollIdSchema,
+  participantSchema,
 } from "../validators/poll.validator.js";
 import { eq, and } from "drizzle-orm";
 
@@ -316,6 +317,101 @@ export const getPublicPoll = async (req: Request, res: Response) => {
     return res.status(500).json({
       success: false,
       message: "Failed to fetch public poll",
+    });
+  }
+};
+
+export const registerParticipant = async (req: Request, res: Response) => {
+  const pollValidation = pollIdSchema.safeParse(req.params.pollId);
+
+  if (!pollValidation.success) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid poll ID",
+    });
+  }
+
+  const validation = participantSchema.safeParse(req.body);
+
+  if (!validation.success) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid participant data",
+      errors: validation.error.flatten().fieldErrors,
+    });
+  }
+
+  const pollId = pollValidation.data;
+  const { name, participantId } = validation.data;
+
+  try {
+    const [poll] = await db
+      .select()
+      .from(polls)
+      .where(eq(polls.id, pollId))
+      .limit(1);
+
+    if (!poll) {
+      return res.status(404).json({
+        success: false,
+        message: "Poll not found",
+      });
+    }
+
+    if (poll.status === "active" && poll.endsAt && poll.endsAt <= new Date()) {
+      await db
+        .update(polls)
+        .set({ status: "completed" })
+        .where(and(eq(polls.id, pollId), eq(polls.status, "active")));
+
+      return res.status(400).json({
+        success: false,
+        message: "This poll has ended",
+      });
+    }
+
+    if (poll.status === "completed") {
+      return res.status(400).json({
+        success: false,
+        message: "This poll has ended",
+      });
+    }
+
+    const [participant] = await db
+      .insert(participants)
+      .values({ pollId, participantId, name })
+      .onConflictDoNothing()
+      .returning();
+
+    if (participant) {
+      return res.status(201).json({
+        success: true,
+        message: "Participant registered successfully",
+        participant,
+      });
+    }
+
+    const [existingParticipant] = await db
+      .select()
+      .from(participants)
+      .where(
+        and(
+          eq(participants.pollId, pollId),
+          eq(participants.participantId, participantId),
+        ),
+      )
+      .limit(1);
+    return res.status(200).json({
+      success: true,
+      message: "Participant already registered",
+      participant: existingParticipant,
+    });
+  } catch (error) {
+    console.error("Register participant error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to register participant",
     });
   }
 };
