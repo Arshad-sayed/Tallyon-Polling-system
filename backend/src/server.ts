@@ -9,7 +9,6 @@ import { sql } from "drizzle-orm";
 import cookieParser from "cookie-parser";
 import { createServer } from "node:http";
 
-
 import pollRoutes from "./routes/polls.routes.js";
 import { db } from "./db/index.js";
 import authRoutes from "./routes/auth.routes.js";
@@ -60,7 +59,8 @@ app.use("/api/polls", pollRoutes);
 
 const httpServer = createServer(app);
 
-initializeSocket(httpServer);
+const io = initializeSocket(httpServer);
+app.set("io", io);
 
 httpServer.listen(PORT, () => {
   console.log(`server is up and running on PORT:${PORT}`);

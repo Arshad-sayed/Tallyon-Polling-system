@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import { eq, and, lte } from "drizzle-orm";
+import type { Server } from "socket.io";
 
 import { db } from "../db/index.js";
 import {
@@ -22,9 +23,12 @@ import {
   completePollIfExpired,
   getPollResults,
   getAdminPollStats,
+  getTotalParticipants,
 } from "../services/poll.service.js";
 
 import { findParticipantById } from "../services/participant.service.js";
+import { broadcastToPoll } from "../websockets/services/socket.service.js";
+import { SOCKET_EVENTS } from "../websockets/events/socket.event.js";
 
 export const createPoll = async (req: Request, res: Response) => {
   const validation = createPollSchema.safeParse(req.body);
@@ -419,6 +423,14 @@ export const registerParticipant = async (req: Request, res: Response) => {
       .returning();
 
     if (participant) {
+      const io = req.app.get("io") as Server;
+
+      const totalParticipants = await getTotalParticipants(pollId);
+
+      broadcastToPoll(io, pollId, SOCKET_EVENTS.PARTICIPANT_JOINED, {
+        totalParticipants,
+      });
+
       return res.status(201).json({
         success: true,
         message: "Participant registered successfully",
