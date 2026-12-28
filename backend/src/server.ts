@@ -64,5 +64,5 @@ app.set("io", io);
 
 httpServer.listen(PORT, () => {
   console.log(`server is up and running on PORT:${PORT}`);
-  startPollExpiryChecker();
+  startPollExpiryChecker(io);
 });
