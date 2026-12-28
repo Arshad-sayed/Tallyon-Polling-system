@@ -31,7 +31,6 @@ export const registerPollHandlers = (socket: Socket) => {
         success: true,
         message: "Joined poll room successfully",
       });
-
     } catch (error) {
       console.error("Poll room join error:", error);
 
@@ -42,5 +41,30 @@ export const registerPollHandlers = (socket: Socket) => {
     }
   });
 
-  
+  socket.on(SOCKET_EVENTS.POLL_LEAVE, async (payload, callback) => {
+    const validation = pollIdSchema.safeParse(payload?.pollId);
+
+    if (!validation.success) {
+      return callback?.({
+        success: false,
+        message: "Invalid poll ID",
+      });
+    }
+
+    try {
+      await leavePollRoom(socket, validation.data);
+
+      return callback?.({
+        success: true,
+        message: "Left poll room successfully",
+      });
+    } catch (error) {
+      console.error("Poll room leave error:", error);
+
+      return callback?.({
+        success: false,
+        message: "Failed to leave poll room",
+      });
+    }
+  });
 };

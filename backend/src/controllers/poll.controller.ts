@@ -29,7 +29,6 @@ import {
 import { findParticipantById } from "../services/participant.service.js";
 import { broadcastToPoll } from "../websockets/services/socket.service.js";
 import { SOCKET_EVENTS } from "../websockets/events/socket.event.js";
-import { appendFile } from "node:fs";
 
 export const createPoll = async (req: Request, res: Response) => {
   const validation = createPollSchema.safeParse(req.body);
@@ -567,7 +566,7 @@ export const submitVote = async (req: Request, res: Response) => {
 
     const results = await getPollResults(pollId);
 
-    broadcastToPoll(io, pollId, SOCKET_EVENTS.VOTE_UPDATED, res);
+    broadcastToPoll(io, pollId, SOCKET_EVENTS.VOTE_UPDATED, results);
 
     return res.status(201).json({
       success: true,

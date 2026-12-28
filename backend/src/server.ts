@@ -18,10 +18,12 @@ import { initializeSocket } from "./websockets/index.js";
 const PORT = process.env.PORT ?? 8000;
 const app = express();
 
+app.set("trust proxy", 1);
+
 app.use(express.json());
 app.use(cookieParser());
 
-app.use(cors({ origin: process.env.FRONTEND_URL }));
+app.use(cors({ origin: process.env.FRONTEND_URL, credentials: true }));
 app.use(helmet());
 app.use(
   rateLimit({
