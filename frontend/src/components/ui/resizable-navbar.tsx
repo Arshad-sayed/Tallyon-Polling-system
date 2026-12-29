@@ -14,6 +14,7 @@ import React, { useEffect, useState } from "react";
 interface NavbarProps {
   children: React.ReactNode;
   className?: string;
+  hidden?: boolean;
 }
 
 interface NavBodyProps {
@@ -67,7 +68,7 @@ function useViewportWidth() {
   return width;
 }
 
-export const Navbar = ({ children, className }: NavbarProps) => {
+export const Navbar = ({ children, className, hidden = false }: NavbarProps) => {
   const { scrollY } = useScroll();
   const [visible, setVisible] = useState<boolean>(false);
 
@@ -78,7 +79,14 @@ export const Navbar = ({ children, className }: NavbarProps) => {
   return (
     <motion.nav
       aria-label="Main navigation"
-      className={cn("fixed inset-x-0 top-0 z-50 w-full", className)}
+      inert={hidden || undefined}
+      className={cn(
+        "fixed inset-x-0 top-0 z-50 w-full transition-[translate,opacity,visibility] duration-[250ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+        hidden
+          ? "pointer-events-none invisible -translate-y-[calc(100%+16px)] opacity-0"
+          : "visible translate-y-0 opacity-100",
+        className,
+      )}
     >
       {React.Children.map(children, (child) =>
         React.isValidElement(child)

@@ -1,6 +1,7 @@
 import { BorderBeam } from "border-beam";
 
 import Navbar from "../layout/Navbar";
+import PollPreviewCard from "./PollPreviewCard";
 
 const badgeBeamCss = `
   @property --tallyon-beam-angle-{id} {
@@ -68,7 +69,7 @@ const badgeBeamCss = `
 
 function Hero() {
   return (
-    <section className="relative isolate min-h-[110vh] w-full overflow-hidden bg-black [color-scheme:only_light]">
+    <section className="relative isolate min-h-[300vh] w-full overflow-hidden bg-white [color-scheme:only_light]">
       <style>{`
         .hero-gradient {
           background-image: radial-gradient(ellipse 163% 100% at 50% 0%,
@@ -115,11 +116,11 @@ function Hero() {
       `}</style>
       <div
         aria-hidden="true"
-        className="hero-gradient pointer-events-none absolute inset-0"
+        className="hero-gradient pointer-events-none absolute inset-x-0 top-0 h-[110vh]"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-[0.08] mix-blend-soft-light"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[110vh] opacity-[0.08] mix-blend-soft-light"
         style={{
           backgroundImage:
             "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")",
@@ -142,17 +143,20 @@ function Hero() {
       </div>
       <div className="absolute inset-x-0 top-40 z-10 mx-auto flex max-w-5xl flex-col items-center px-5 text-center sm:top-44 sm:px-6">
         <h1
-          className="text-balance text-[clamp(1.75rem,4vw,2.75rem)] leading-[1.12] font-bold tracking-[-0.03em] text-white"
+          className="text-balance whitespace-nowrap text-[clamp(1.375rem,7vw,1.75rem)] leading-[1.12] font-bold tracking-[-0.03em] text-white sm:text-[clamp(1.75rem,4vw,2.75rem)]"
           style={{ fontFamily: '"Jost", sans-serif' }}
         >
           Curious what people think?
         </h1>
         <p
-          className="mt-3 text-[clamp(1.75rem,4vw,2.75rem)] leading-[1.12] font-semibold tracking-[-0.02em] text-[#93C5FD] sm:mt-4"
+          className="mt-3 text-[clamp(1.375rem,7vw,1.75rem)] leading-[1.12] font-semibold tracking-[-0.02em] text-[#93C5FD] sm:mt-4 sm:text-[clamp(1.75rem,4vw,2.75rem)]"
           style={{ fontFamily: '"Jost", sans-serif' }}
         >
           Just ask.
         </p>
+        <div className="mt-8 w-full sm:mt-10">
+          <PollPreviewCard />
+        </div>
       </div>
     </section>
   );

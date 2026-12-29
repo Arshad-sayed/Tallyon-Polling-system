@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import tallyonIcon from "@/assets/brand/tallyon-people-icon.svg";
-import { Button } from "@/components/ui/button";
+import { GlossyActionButton } from "@/components/ui/glossy-action-button";
 import { MagneticButton } from "@/components/ui/magnetic-button";
 import {
   MobileNav,
@@ -18,9 +18,6 @@ const navLinks = [
   { name: "How it works", link: "#how-it-works" },
   { name: "About", link: "#about" },
 ];
-
-const authButtonClass =
-  "h-10 rounded-md bg-blue-600 px-5 text-sm font-semibold text-white shadow-none hover:bg-blue-500 focus-visible:border-blue-400 focus-visible:ring-blue-400/40";
 
 function TallyonLogo() {
   return (
@@ -46,17 +43,36 @@ function TallyonLogo() {
 
 function TallyonNavbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isPastHeroGradient, setIsPastHeroGradient] = useState(false);
+
+  useEffect(() => {
+    const boundary = document.querySelector(".hero-gradient");
+    if (!boundary) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsPastHeroGradient(!entry.isIntersecting);
+      },
+      { threshold: 0 },
+    );
+
+    observer.observe(boundary);
+    return () => observer.disconnect();
+  }, []);
 
   return (
-    <Navbar className="font-primary text-white">
+    <Navbar className="font-primary text-white" hidden={isPastHeroGradient}>
       <NavBody>
         <TallyonLogo />
-        <NavItems items={navLinks} />
+        <NavItems
+          items={navLinks}
+          className="static inset-auto flex-none justify-start pl-14"
+        />
         <div className="relative z-20 ml-auto hidden items-center lg:flex">
           <MagneticButton>
-            <Button type="button" className={authButtonClass}>
+            <GlossyActionButton type="button" variant="brand" size="sm" withArrow>
               Login with Authbase
-            </Button>
+            </GlossyActionButton>
           </MagneticButton>
         </div>
       </NavBody>
@@ -86,13 +102,17 @@ function TallyonNavbar() {
           ))}
           <div className="w-full">
             <MagneticButton>
-              <Button
+              <GlossyActionButton
                 type="button"
+                variant="brand"
+                size="md"
+                fullWidth
+                withArrow
+                className="mt-2"
                 onClick={() => setIsMenuOpen(false)}
-                className={`${authButtonClass} mt-2 h-10 w-full`}
               >
                 Login with Authbase
-              </Button>
+              </GlossyActionButton>
             </MagneticButton>
           </div>
         </MobileNavMenu>
