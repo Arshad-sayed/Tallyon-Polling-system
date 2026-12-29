@@ -146,7 +146,7 @@ function PollPreviewCard() {
       <article
         ref={articleRef}
         aria-label="Poll preview"
-        className="mx-auto w-full max-w-[420px] rounded-[20px] border border-white/25 p-5 backdrop-blur-xl"
+        className="mx-auto w-full max-w-[380px] rounded-[20px] border border-white/25 p-4 backdrop-blur-xl"
         style={{
           fontFamily: '"Jost", sans-serif',
           backgroundColor: "rgba(6, 16, 42, 0.8)",
