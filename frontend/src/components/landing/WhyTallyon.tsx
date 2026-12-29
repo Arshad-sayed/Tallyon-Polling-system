@@ -25,7 +25,7 @@ function WhyTallyon() {
           variants={containerVariants}
           initial="hidden"
           animate="show"
-          className="relative mx-auto w-full max-w-6xl px-5 sm:px-6"
+          className="relative mx-auto w-full max-w-6xl px-5 sm:px-6 lg:max-w-[944px]"
         >
           <motion.div
             variants={tileVariants}
@@ -34,14 +34,14 @@ function WhyTallyon() {
           >
             <h2
               id="why-tallyon-heading"
-              className="text-[clamp(2rem,4.5vw,3.25rem)] leading-[1.02] font-medium tracking-[-0.035em] text-black"
+              className="text-[clamp(2rem,4.5vw,3.25rem)] leading-[1.02] font-medium tracking-[-0.035em] text-black lg:text-[40px]"
               style={{ fontFamily: '"Jost", sans-serif' }}
             >
               Why Tallyon?
             </h2>
           </motion.div>
 
-          <div className="mt-10 grid grid-cols-1 gap-4 sm:mt-12 sm:gap-5 md:grid-cols-2 lg:mx-auto lg:w-[calc(100%_-_20px)] lg:auto-rows-[minmax(242px,auto)] lg:grid-cols-12 lg:[zoom:0.964] xl:[zoom:0.982]">
+          <div className="mt-10 grid grid-cols-1 gap-4 sm:mt-12 sm:gap-5 md:grid-cols-2 lg:mx-auto lg:mt-8 lg:w-full lg:max-w-[896px] lg:auto-rows-[minmax(220px,auto)] lg:grid-cols-12 lg:gap-3">
             <RealTimeCard
               revealDelay={cardRevealDelay(0)}
               reducedMotion={reducedMotion}

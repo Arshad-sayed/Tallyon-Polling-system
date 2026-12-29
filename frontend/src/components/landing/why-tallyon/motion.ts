@@ -11,7 +11,7 @@ export const cardRevealDelay = (index: number) =>
   CARD_REVEAL_START + index * CARD_REVEAL_STAGGER;
 
 export const BENTO_CARD_CLASSES =
-  "group relative flex h-full min-w-0 flex-col overflow-hidden rounded-[26px] border p-6 transition-[box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:rounded-[30px] sm:p-7";
+  "group relative flex h-full min-w-0 flex-col overflow-hidden rounded-[26px] border p-6 transition-[box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:rounded-[30px] sm:p-7 lg:rounded-[20px] lg:p-5";
 
 export const containerVariants: Variants = {
   hidden: {},

@@ -10,6 +10,11 @@ lerna-debug.log*
 .agents/
 skills-lock.json
 
+# AI agent skills and configuration
+.claude/
+.opencode/
+skills/
+
 # Diagnostic reports (https://nodejs.org/api/report.html)
 report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 

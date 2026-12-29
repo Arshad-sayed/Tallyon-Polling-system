@@ -57,7 +57,7 @@ function AnalyticsCard({ revealDelay, reducedMotion, className }: BentoCardProps
 
       <div className="relative z-10 flex flex-1 flex-col">
         <h3
-          className="text-[22px] leading-[1.15] font-medium tracking-[-0.02em] text-white sm:text-[26px]"
+          className="text-[22px] leading-[1.15] font-medium tracking-[-0.02em] text-white sm:text-[26px] lg:text-[20px]"
           style={{ fontFamily: '"Jost", sans-serif' }}
         >
           Live poll analytics
@@ -66,13 +66,13 @@ function AnalyticsCard({ revealDelay, reducedMotion, className }: BentoCardProps
           See results build as votes come in.
         </p>
 
-        <div className="mt-7 flex flex-1 items-end justify-between gap-3">
+        <div className="mt-7 flex flex-1 items-end justify-between gap-3 lg:mt-5 lg:gap-2">
           <div>
-            <p className="text-[11px] font-medium tracking-[0.16em] text-white/65 uppercase">
+            <p className="text-[11px] font-medium tracking-[0.16em] text-white/65 uppercase lg:text-[10px]">
               Votes so far
             </p>
             <p
-              className="mt-2 text-[56px] leading-[0.9] font-medium tracking-[-0.045em] text-white tabular-nums sm:text-[64px]"
+              className="mt-2 text-[56px] leading-[0.9] font-medium tracking-[-0.045em] text-white tabular-nums sm:text-[64px] lg:mt-1.5 lg:text-[48px]"
               style={{ fontFamily: '"Jost", sans-serif' }}
             >
               <motion.span>{rounded}</motion.span>
@@ -81,12 +81,12 @@ function AnalyticsCard({ revealDelay, reducedMotion, className }: BentoCardProps
 
           <div
             aria-hidden="true"
-            className="flex h-[72px] shrink-0 items-end gap-1.5 pb-1"
+            className="flex h-[72px] shrink-0 items-end gap-1.5 pb-1 lg:h-[56px] lg:gap-1 lg:pb-0"
           >
             {ACTIVITY_BARS.map((height, index) => (
               <motion.span
                 key={index}
-                className="w-2.5 origin-bottom rounded-full bg-white/85"
+                className="w-2.5 origin-bottom rounded-full bg-white/85 lg:w-2"
                 style={{ height: `${height}%` }}
                 variants={columnGrowVariants}
                 custom={revealDelay + 0.4 + index * 0.05}
