@@ -1,4 +1,5 @@
 import "./App.css";
+import CoverDemo from "./components/cover-demo";
 import CallToAction from "./components/landing/CallToAction";
 import CloudBackground from "./components/landing/CloudBackground";
 import FAQ from "./components/landing/FAQ";
@@ -21,6 +22,11 @@ function App() {
         className="relative mt-[30px] h-[240px] w-full overflow-hidden bg-white sm:h-[260px] lg:h-[280px]"
       >
         <GardenButterfliesBackground theme="light" />
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center px-4">
+          <div className="pointer-events-auto w-full">
+            <CoverDemo />
+          </div>
+        </div>
       </section>
     </main>
   );
