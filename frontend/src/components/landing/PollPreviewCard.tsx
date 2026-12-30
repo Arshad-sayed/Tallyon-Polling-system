@@ -110,7 +110,11 @@ function OptionRow({
   );
 }
 
-function PollPreviewCard() {
+type PollPreviewCardProps = {
+  onCreatePoll: () => void;
+};
+
+function PollPreviewCard({ onCreatePoll }: PollPreviewCardProps) {
   const articleRef = useRef<HTMLElement>(null);
   const isInView = useInView(articleRef, { once: true, amount: 0.2 });
   const reducedMotion = Boolean(useReducedMotion());
@@ -166,7 +170,10 @@ function PollPreviewCard() {
     return () => {
       cancelled = true;
       if (loadHandler) window.removeEventListener("load", loadHandler);
-      if (idleHandle !== undefined && typeof window.cancelIdleCallback === "function") {
+      if (
+        idleHandle !== undefined &&
+        typeof window.cancelIdleCallback === "function"
+      ) {
         window.cancelIdleCallback(idleHandle);
       }
       if (timeoutHandle !== undefined) window.clearTimeout(timeoutHandle);
@@ -202,6 +209,10 @@ function PollPreviewCard() {
         </div>
         <GlossyActionButton
           type="button"
+          onClick={() => {
+            console.log("poll create ");
+            onCreatePoll();
+          }}
           variant="primary"
           size="lg"
           fullWidth

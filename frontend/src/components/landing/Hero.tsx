@@ -68,7 +68,7 @@ const badgeBeamCss = `
   }
 `;
 
-function Hero() {
+function Hero({ onCreatePoll }: { onCreatePoll: () => void }) {
   return (
     <section className="relative isolate w-full overflow-hidden bg-white [color-scheme:only_light]">
       <style>{`
@@ -157,7 +157,7 @@ function Hero() {
             Just ask.
           </p>
           <div className="mt-8 w-full sm:mt-10">
-            <PollPreviewCard />
+            <PollPreviewCard onCreatePoll={onCreatePoll} />
           </div>
         </div>
       </div>
