@@ -47,8 +47,8 @@ function OptionRow({
   reducedMotion,
   started,
 }: OptionRowProps) {
-  const fill = useMotionValue(reducedMotion ? value / 100 : 0);
-  const count = useMotionValue(reducedMotion ? value : 0);
+  const fill = useMotionValue(value / 100);
+  const count = useMotionValue(value);
   const rounded = useTransform(count, (latest) =>
     Math.min(value, Math.max(0, Math.round(latest))),
   );
@@ -61,10 +61,13 @@ function OptionRow({
     }
 
     if (!started) {
-      fill.set(0);
-      count.set(0);
+      fill.set(value / 100);
+      count.set(value);
       return;
     }
+
+    fill.set(0);
+    count.set(0);
 
     const delay = PROGRESS_START_DELAY + index * PROGRESS_STAGGER;
     const fillControls = animate(fill, value / 100, {
@@ -119,8 +122,12 @@ function PollPreviewCard() {
     const card = articleRef.current;
     let cancelled = false;
     let run: ReturnType<typeof generate> | undefined;
+    let idleHandle: number | undefined;
+    let timeoutHandle: number | undefined;
+    let loadHandler: (() => void) | undefined;
 
     const start = async () => {
+      if (cancelled) return;
       if (!reducedMotion) {
         try {
           await document.fonts.ready;
@@ -133,16 +140,42 @@ function PollPreviewCard() {
       setStarted(true);
     };
 
-    void start();
+    const schedule = () => {
+      if (cancelled) return;
+      if (typeof window.requestIdleCallback === "function") {
+        idleHandle = window.requestIdleCallback(
+          () => {
+            void start();
+          },
+          { timeout: 1000 },
+        );
+      } else {
+        timeoutHandle = window.setTimeout(() => {
+          void start();
+        }, 0);
+      }
+    };
+
+    if (document.readyState === "complete") {
+      schedule();
+    } else {
+      loadHandler = () => schedule();
+      window.addEventListener("load", loadHandler, { once: true });
+    }
 
     return () => {
       cancelled = true;
+      if (loadHandler) window.removeEventListener("load", loadHandler);
+      if (idleHandle !== undefined && typeof window.cancelIdleCallback === "function") {
+        window.cancelIdleCallback(idleHandle);
+      }
+      if (timeoutHandle !== undefined) window.clearTimeout(timeoutHandle);
       run?.cancel();
     };
   }, [isInView, reducedMotion]);
 
   return (
-    <div className={started ? "w-full" : "w-full opacity-0"}>
+    <div className="w-full">
       <article
         ref={articleRef}
         aria-label="Poll preview"

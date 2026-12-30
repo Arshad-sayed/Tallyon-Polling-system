@@ -1,7 +1,7 @@
+import { lazy, Suspense } from "react";
 import { Check } from "lucide-react";
 import { motion } from "motion/react";
 
-import { BackgroundCubesGrid } from "@/components/ui/background-cubes-grid";
 import { cn } from "@/lib/utils";
 
 import {
@@ -12,6 +12,12 @@ import {
   tileVariants,
   type BentoCardProps,
 } from "./motion";
+
+const BackgroundCubesGrid = lazy(() =>
+  import("@/components/ui/background-cubes-grid").then((module) => ({
+    default: module.BackgroundCubesGrid,
+  })),
+);
 
 const POLL_OPTIONS = [
   { label: "Rooftop", value: 46, fill: "bg-black" },
@@ -35,19 +41,28 @@ function RealTimeCard({
         className,
       )}
     >
-      <BackgroundCubesGrid
-        cellSize={68}
-        gap={0.035}
-        topColor="#ffffff"
-        leftColor="#f2f2f2"
-        rightColor="#e6e6e6"
-        amplitude={0.4}
-        speed={5}
-        idleDelay={2.5}
-        glowColor="#ffffff"
-        glow={0.15}
-        className="pointer-events-none"
-      />
+      <Suspense
+        fallback={
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-white"
+          />
+        }
+      >
+        <BackgroundCubesGrid
+          cellSize={68}
+          gap={0.035}
+          topColor="#ffffff"
+          leftColor="#f2f2f2"
+          rightColor="#e6e6e6"
+          amplitude={0.4}
+          speed={5}
+          idleDelay={2.5}
+          glowColor="#ffffff"
+          glow={0.15}
+          className="pointer-events-none"
+        />
+      </Suspense>
 
       <div className="relative z-10 flex flex-1 flex-col">
         <h3

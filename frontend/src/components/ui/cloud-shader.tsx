@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 export type CloudShaderProps = {
@@ -232,7 +232,9 @@ export const CloudShader = ({
   skyTopColor = "#3876ba",
   skyBottomColor = "#8cbfe8",
 }: CloudShaderProps) => {
+  const rootRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [nearViewport, setNearViewport] = useState(false);
   const paramsRef = useRef({
     speed,
     count,
@@ -250,6 +252,28 @@ export const CloudShader = ({
   };
 
   useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+
+    if (typeof IntersectionObserver === "undefined") {
+      setNearViewport(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        setNearViewport(true);
+        observer.disconnect();
+      },
+      { rootMargin: "200px 0px" },
+    );
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!nearViewport) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
 
@@ -294,12 +318,16 @@ export const CloudShader = ({
 
     let frame = 0;
     let running = true;
+    let inView = true;
+    let lastTime = 0;
+    let elapsed = 0;
     const reduceMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const isMobile = window.matchMedia("(max-width: 767px)").matches;
+      const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1 : 2);
       const width = canvas.clientWidth;
       const height = canvas.clientHeight;
       const w = Math.max(1, Math.floor(width * dpr));
@@ -312,15 +340,24 @@ export const CloudShader = ({
       gl.uniform2f(loc.res, w, h);
     };
 
-    const observer = new ResizeObserver(resize);
-    observer.observe(canvas);
+    const resizeObserver = new ResizeObserver(resize);
+    resizeObserver.observe(canvas);
     resize();
 
-    const start = performance.now();
+    const stop = () => {
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+      lastTime = 0;
+    };
+
     const draw = (now: number) => {
-      if (!running) return;
+      frame = 0;
+      if (!running || !inView || document.hidden) return;
+      if (lastTime === 0) lastTime = now;
+      const delta = Math.min((now - lastTime) / 1000, 0.1);
+      lastTime = now;
       const p = paramsRef.current;
-      const elapsed = reduceMotion ? 0 : ((now - start) / 1000) * p.speed;
+      if (!reduceMotion) elapsed += delta * p.speed;
       const cloud = parseHex(p.cloudColor);
       const skyTop = parseHex(p.skyTopColor);
       const skyBottom = parseHex(p.skyBottomColor);
@@ -334,30 +371,56 @@ export const CloudShader = ({
       frame = requestAnimationFrame(draw);
     };
 
-    frame = requestAnimationFrame(draw);
+    const start = () => {
+      if (!running || !inView || document.hidden || frame) return;
+      lastTime = 0;
+      frame = requestAnimationFrame(draw);
+    };
+
+    const visibilityObserver = new IntersectionObserver(
+      ([entry]) => {
+        inView = Boolean(entry?.isIntersecting);
+        if (inView) start();
+        else stop();
+      },
+      { rootMargin: "100px 0px" },
+    );
+    visibilityObserver.observe(canvas);
+
+    const onVisibilityChange = () => {
+      if (document.hidden) stop();
+      else start();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    start();
 
     return () => {
       running = false;
-      cancelAnimationFrame(frame);
-      observer.disconnect();
+      stop();
+      resizeObserver.disconnect();
+      visibilityObserver.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       gl.deleteBuffer(buffer);
       gl.deleteProgram(program);
       gl.deleteShader(vert);
       gl.deleteShader(frag);
     };
-  }, []);
+  }, [nearViewport]);
 
   return (
     <div
+      ref={rootRef}
       className={cn(
         "relative h-full min-h-80 w-full overflow-hidden",
         className,
       )}
     >
-      <canvas
-        ref={canvasRef}
-        className="pointer-events-none absolute inset-0 h-full w-full"
-      />
+      {nearViewport ? (
+        <canvas
+          ref={canvasRef}
+          className="pointer-events-none absolute inset-0 h-full w-full"
+        />
+      ) : null}
       {children ? (
         <div className="relative z-10 flex h-full w-full items-center justify-center">
           {children}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
@@ -206,7 +206,8 @@ function createIsometricScene(
   const resize = () => {
     const width = container.clientWidth;
     const viewHeight = container.clientHeight;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const isMobile = window.matchMedia("(max-width: 767px)").matches;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1 : 2));
     renderer.setSize(width, viewHeight, false);
 
     // A tile's top face spans sqrt(2) world units across the screen.
@@ -413,10 +414,31 @@ function IsometricCubes({
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const updateRef = useRef<((delta: number) => void) | null>(null);
+  const [nearViewport, setNearViewport] = useState(false);
   const reduceMotion = useReducedMotion();
   const idle = idleRipples && !reduceMotion;
 
   useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setNearViewport(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        setNearViewport(true);
+        observer.disconnect();
+      },
+      { rootMargin: "200px 0px" },
+    );
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!nearViewport) return;
     if (!canvasRef.current || !containerRef.current) return;
     const { update, dispose } = createIsometricScene(canvasRef.current, containerRef.current, {
       cellSize,
@@ -437,11 +459,64 @@ function IsometricCubes({
       updateRef.current = null;
       dispose();
     };
-  }, [cellSize, gap, topColor, leftColor, rightColor, amplitude, speed, damping, idle, idleDelay, glowColor, glow]);
+  }, [nearViewport, cellSize, gap, topColor, leftColor, rightColor, amplitude, speed, damping, idle, idleDelay, glowColor, glow]);
 
-  useAnimationFrame((_, delta) => {
-    updateRef.current?.(Math.min(delta / 1000, 0.1));
-  });
+  useEffect(() => {
+    if (!nearViewport) return;
+    const container = containerRef.current;
+    if (!container) return;
+    let raf = 0;
+    let inView = typeof IntersectionObserver === "undefined";
+    let lastTime = 0;
+
+    const stop = () => {
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      lastTime = 0;
+    };
+
+    const loop = (now: number) => {
+      raf = 0;
+      if (!inView || document.hidden) return;
+      if (lastTime === 0) lastTime = now;
+      const delta = Math.min((now - lastTime) / 1000, 0.1);
+      lastTime = now;
+      updateRef.current?.(delta);
+      raf = requestAnimationFrame(loop);
+    };
+
+    const start = () => {
+      if (raf || !inView || document.hidden) return;
+      lastTime = 0;
+      raf = requestAnimationFrame(loop);
+    };
+
+    const observer =
+      typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver(
+            ([entry]) => {
+              inView = Boolean(entry?.isIntersecting);
+              if (inView) start();
+              else stop();
+            },
+            { rootMargin: "100px 0px" },
+          )
+        : null;
+    observer?.observe(container);
+
+    const onVisibilityChange = () => {
+      if (document.hidden) stop();
+      else start();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    start();
+
+    return () => {
+      stop();
+      observer?.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [nearViewport]);
 
   return (
     <div
@@ -450,7 +525,7 @@ function IsometricCubes({
       className={cn("absolute inset-0 overflow-hidden", className)}
       style={{ backgroundColor: topColor }}
     >
-      <canvas ref={canvasRef} className="block h-full w-full" />
+      {nearViewport ? <canvas ref={canvasRef} className="block h-full w-full" /> : null}
     </div>
   );
 }

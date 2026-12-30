@@ -881,6 +881,7 @@ export function GardenButterfliesBackground({
   const uid = rawUid.replace(/[^a-zA-Z0-9_-]/g, "");
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const [nearViewport, setNearViewport] = useState(false);
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
 
   const bandElsRef = useRef<(SVGGElement | null)[]>([]);
@@ -928,6 +929,26 @@ export function GardenButterfliesBackground({
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setNearViewport(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        setNearViewport(true);
+        observer.disconnect();
+      },
+      { rootMargin: "200px 0px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!nearViewport) return;
+    const el = containerRef.current;
+    if (!el) return;
 
     const update = () => {
       const rect = el.getBoundingClientRect();
@@ -943,15 +964,15 @@ export function GardenButterfliesBackground({
     const observer = new ResizeObserver(update);
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [nearViewport]);
 
   // Memoized strictly on viewport & density — never recalculates on theme toggle!
   const meadow = useMemo(
     () =>
-      viewport.width > 0 && viewport.height > 0
+      nearViewport && viewport.width > 0 && viewport.height > 0
         ? buildMeadowData(viewport.width, viewport.height, effectiveDensity)
         : null,
-    [viewport.width, viewport.height, effectiveDensity],
+    [nearViewport, viewport.width, viewport.height, effectiveDensity],
   );
 
   useEffect(() => {
@@ -1299,6 +1320,10 @@ export function GardenButterfliesBackground({
     let isHidden = document.hidden;
     const onVisibilityChange = () => {
       isHidden = document.hidden;
+      if (!isHidden && isInViewport && rafId === 0) {
+        prevNow = performance.now();
+        rafId = window.requestAnimationFrame(tick);
+      }
     };
 
     const onMotionChange = (e: MediaQueryListEvent) => {
