@@ -18,6 +18,10 @@ function CloudBackground() {
       >
         <CloudShader className="h-full min-h-0" />
       </div>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-linear-to-b from-transparent to-white sm:h-20"
+      />
     </section>
   );
 }
