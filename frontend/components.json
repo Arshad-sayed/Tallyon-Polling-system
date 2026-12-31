@@ -25,6 +25,7 @@
     "@aceternity": "https://ui.aceternity.com/registry/{name}.json",
     "@unlumen-ui": "https://ui.unlumen.com/r/{name}.json",
     "@magicui": "https://magicui.design/r/{name}",
-    "@kobra": "https://kobra.systems/r/{name}.json"
+    "@kobra": "https://kobra.systems/r/{name}.json",
+    "@beui": "https://beui.dev/r/{name}.json"
   }
 }

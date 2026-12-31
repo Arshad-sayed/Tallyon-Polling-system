@@ -30,6 +30,11 @@ interface AnimatedThemeTogglerProps extends React.ComponentPropsWithoutRef<"butt
   theme?: "light" | "dark"
   /** Called on toggle. Pair with `theme` for controlled usage. */
   onThemeChange?: (theme: "light" | "dark") => void
+  /**
+   * Element that receives the `dark` class. Defaults to `document.documentElement`.
+   * Pass a ref to scope dark mode to a subtree instead of the whole document.
+   */
+  themeTargetRef?: React.RefObject<HTMLElement | null>
 }
 
 function polygonCollapsed(point: string, vertexCount: number): string {
@@ -160,6 +165,7 @@ export const AnimatedThemeToggler = ({
   fromCenter = false,
   theme,
   onThemeChange,
+  themeTargetRef,
   onClick,
   ...props
 }: AnimatedThemeTogglerProps) => {
@@ -192,20 +198,21 @@ export const AnimatedThemeToggler = ({
   useEffect(() => {
     if (isControlled) return
 
+    const target = themeTargetRef?.current ?? document.documentElement
     const updateTheme = () => {
-      setInternalIsDark(document.documentElement.classList.contains("dark"))
+      setInternalIsDark(target.classList.contains("dark"))
     }
 
     updateTheme()
 
     const observer = new MutationObserver(updateTheme)
-    observer.observe(document.documentElement, {
+    observer.observe(target, {
       attributes: true,
       attributeFilter: ["class"],
     })
 
     return () => observer.disconnect()
-  }, [isControlled])
+  }, [isControlled, themeTargetRef])
 
   const toggleTheme = useCallback(() => {
     const button = buttonRef.current
@@ -223,7 +230,8 @@ export const AnimatedThemeToggler = ({
       const newTheme = !isDark
       // Always sync the class synchronously so the View Transitions API
       // snapshots the new theme inside the startViewTransition callback.
-      document.documentElement.classList.toggle("dark", newTheme)
+      const target = themeTargetRef?.current ?? document.documentElement
+      target.classList.toggle("dark", newTheme)
       if (isControlled) {
         onThemeChange?.(newTheme ? "dark" : "light")
       } else {
@@ -343,6 +351,7 @@ export const AnimatedThemeToggler = ({
     isDark,
     isControlled,
     onThemeChange,
+    themeTargetRef,
     cancelAnim,
   ])
 

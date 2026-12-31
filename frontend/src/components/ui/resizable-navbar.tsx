@@ -153,6 +153,7 @@ export const NavItems = ({ items, className, onItemClick }: NavItemsProps) => {
           className="pointer-events-auto relative rounded-full px-4 py-2 text-[15px] font-medium text-[#F3F4F6] transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60"
           key={`link-${idx}`}
           href={item.link}
+          data-sound="none"
         >
           {hovered === idx && (
             <motion.div
@@ -268,6 +269,7 @@ export const MobileNavToggle = ({
     <button
       type="button"
       onClick={onClick}
+      data-sound="none"
       aria-label={isOpen ? "Close menu" : "Open menu"}
       aria-expanded={isOpen}
       className="relative z-20 flex size-10 items-center justify-center rounded-full text-white transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60"

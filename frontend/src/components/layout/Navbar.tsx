@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import tallyonIcon from "@/assets/brand/tallyon-people-icon.svg";
+import { TallyonLogo } from "@/components/layout/TallyonLogo";
 import { GlossyActionButton } from "@/components/ui/glossy-action-button";
 import { MagneticButton } from "@/components/ui/magnetic-button";
 import {
@@ -18,28 +18,6 @@ const navLinks = [
   { name: "FAQs", link: "#faq" },
   { name: "About", link: "#cover-demo" },
 ];
-
-function TallyonLogo() {
-  return (
-    <a
-      href="/"
-      aria-label="Tallyon home"
-      className="relative z-20 flex shrink-0 items-center gap-2 whitespace-nowrap focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white/60"
-    >
-      <img
-        src={tallyonIcon}
-        alt=""
-        className="size-7 shrink-0 md:size-8"
-      />
-      <span
-        className="text-[18px] leading-none font-semibold text-white md:text-[20px]"
-        style={{ fontFamily: '"Jost", sans-serif' }}
-      >
-        Tallyon
-      </span>
-    </a>
-  );
-}
 
 function TallyonNavbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -94,6 +72,7 @@ function TallyonNavbar() {
             <a
               key={link}
               href={link}
+              data-sound="none"
               onClick={() => setIsMenuOpen(false)}
               className="w-full rounded-xl px-3 py-3 text-[15px] font-medium text-[#F3F4F6] transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60"
             >

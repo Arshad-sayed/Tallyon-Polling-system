@@ -57,6 +57,7 @@ function AccordionItem({
       <button
         id={itemId}
         type="button"
+        data-sound="none"
         aria-controls={panelId}
         aria-expanded={isOpen}
         onClick={onToggle}
