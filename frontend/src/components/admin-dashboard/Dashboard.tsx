@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { useReducedMotion, type Variants } from "motion/react";
+import { Outlet } from "@tanstack/react-router";
 
 import DashboardHome from "@/components/admin-dashboard/DashboardHome";
 import { TallyonLogo } from "@/components/layout/TallyonLogo";
@@ -125,7 +126,7 @@ function Dashboard() {
         </div>
       </header>
 
-      <DashboardHome />
+      <Outlet />
     </div>
   );
 }
