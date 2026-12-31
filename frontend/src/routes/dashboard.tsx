@@ -5,10 +5,5 @@ import Dashboard from "@/components/admin-dashboard/Dashboard";
 export const dashboardRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/dashboard",
-  component: () => (
-    <>
-      <Dashboard />
-      <Outlet />
-    </>
-  ),
+  component: Dashboard,
 });

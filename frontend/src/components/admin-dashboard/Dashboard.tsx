@@ -1,30 +1,14 @@
-import { useCallback, useRef, useState } from "react";
-import { useReducedMotion, type Variants } from "motion/react";
+import { useRef, useState } from "react";
 import { Outlet } from "@tanstack/react-router";
 
-import DashboardHome from "@/components/admin-dashboard/DashboardHome";
 import { TallyonLogo } from "@/components/layout/TallyonLogo";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import { SoundToggle } from "@/components/ui/sound";
-import { TextAnimate } from "@/components/ui/text-animate";
 import { useSound } from "@/lib/sound";
 import { revealSound } from "@/lib/sounds/reveal";
 import { cn } from "@/lib/utils";
 
 type Theme = "light" | "dark";
-
-const TEXT_ANIMATION_DURATION = 0.4;
-
-const reducedMotionItemVariants: Variants = {
-  hidden: { opacity: 1, y: 0, filter: "blur(0px)" },
-  show: {
-    opacity: 1,
-    y: 0,
-    filter: "blur(0px)",
-    transition: { duration: 0 },
-  },
-  exit: { opacity: 0, transition: { duration: 0 } },
-};
 
 function getInitialTheme(): Theme {
   try {
@@ -36,15 +20,8 @@ function getInitialTheme(): Theme {
 
 function Dashboard() {
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
-  const [headingAnimationComplete, setHeadingAnimationComplete] =
-    useState(false);
   const dashboardRef = useRef<HTMLDivElement>(null);
-  const prefersReducedMotion = useReducedMotion();
   const playRevealSound = useSound(revealSound);
-
-  const handleHeadingAnimationComplete = useCallback(() => {
-    setHeadingAnimationComplete(true);
-  }, []);
 
   const handleThemeChange = (nextTheme: Theme) => {
     setTheme(nextTheme);
@@ -89,39 +66,6 @@ function Dashboard() {
                 <SoundToggle className="size-9 rounded-full text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring" />
               </div>
             </div>
-          </div>
-
-          <div className="mt-6 min-w-0">
-            <TextAnimate
-              as="h1"
-              animation="blurInUp"
-              by="word"
-              duration={TEXT_ANIMATION_DURATION}
-              startOnView={false}
-              once
-              variants={
-                prefersReducedMotion ? reducedMotionItemVariants : undefined
-              }
-              onAnimationComplete={handleHeadingAnimationComplete}
-              className="font-heading text-[26px] leading-tight font-semibold tracking-tight text-foreground sm:text-3xl"
-            >
-              Dashboard
-            </TextAnimate>
-            <TextAnimate
-              as="p"
-              animation="blurInUp"
-              by="word"
-              duration={TEXT_ANIMATION_DURATION}
-              startOnView={false}
-              once
-              animate={headingAnimationComplete ? "show" : "hidden"}
-              variants={
-                prefersReducedMotion ? reducedMotionItemVariants : undefined
-              }
-              className="mt-0.5 text-sm text-muted-foreground"
-            >
-              Manage and track your polls
-            </TextAnimate>
           </div>
         </div>
       </header>

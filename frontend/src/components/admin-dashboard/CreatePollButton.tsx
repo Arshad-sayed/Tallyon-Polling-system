@@ -1,5 +1,7 @@
 import { RippleButtonShader } from "@/components/ui/ripple-button-shader";
 
+import { useNavigate } from "@tanstack/react-router";
+
 const SURFACE = `
 vec3 spectrum(float x) {
   return exp(-pow((x - vec3(.76, .5, .24)) * 3.6, vec3(2)));
@@ -27,9 +29,16 @@ vec3 surface(vec2 p) {
 `;
 
 function CreatePollButton() {
+  const navigate = useNavigate();
+
+  const handleCreatePoll = () => {
+    navigate({ to: "/dashboard/create" });
+  };
+
   return (
     <RippleButtonShader
       type="button"
+      onClick={handleCreatePoll}
       shader={SURFACE}
       className="group h-[52px] w-full max-w-full rounded-full border-0 bg-[#0b0b0f] p-0 text-[15px] font-semibold tracking-tight text-white shadow-[0_1px_1px_#0005,0_14px_26px_-12px_#7a4dff99,-26px_12px_24px_-18px_#19d3ff80,26px_12px_24px_-18px_#ff4d8d80] transition-[scale,translate,filter] duration-200 ease-out text-shadow-[0_1px_3px_#000a] hover:brightness-108 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-500 active:opacity-100 motion-safe:hover:-translate-y-px motion-safe:active:translate-y-0 motion-safe:active:scale-[.97] sm:w-[172px]"
     >

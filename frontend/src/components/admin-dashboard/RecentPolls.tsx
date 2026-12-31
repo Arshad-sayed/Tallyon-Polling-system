@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 
 import { FaviconSearch } from "@/components/unlumen-ui/favicon-search";
 import {
@@ -149,7 +150,10 @@ function getDateLabel(poll: RecentPoll) {
     return `Ended ${dateFormatter.format(end)}`;
   }
 
-  const days = Math.max(0, Math.ceil((end.getTime() - today.getTime()) / DAY_MS));
+  const days = Math.max(
+    0,
+    Math.ceil((end.getTime() - today.getTime()) / DAY_MS),
+  );
   if (days === 0) return "Ends today";
   return `Ends in ${days} ${days === 1 ? "day" : "days"}`;
 }
@@ -265,6 +269,8 @@ function LeadingOption({ poll }: { poll: RecentPoll }) {
 }
 
 function RecentPolls() {
+  const navigate = useNavigate();
+
   const [polls, setPolls] = useState<RecentPoll[]>(initialPolls);
   const [activeFilter, setActiveFilter] = useState<PollFilter>("All");
   const [query, setQuery] = useState("");
@@ -419,7 +425,12 @@ function RecentPolls() {
                   className="group/row relative grid grid-cols-[minmax(0,420px)_100px_minmax(0,1fr)_56px] items-center gap-x-3 px-5 py-4 transition-colors hover:bg-muted/50 focus-within:bg-muted/50"
                 >
                   <a
-                    href={`#poll-${poll.id}`}
+                    onClick={() =>
+                      navigate({
+                        to: "/dashboard/polls/$pollId",
+                        params: { pollId: poll.id },
+                      })
+                    }
                     aria-label={`Open poll: ${poll.title}`}
                     className="absolute inset-0 z-0 outline-none focus-visible:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
                   />
@@ -475,7 +486,12 @@ function RecentPolls() {
                 className="group/row relative rounded-xl border border-border bg-card transition-colors hover:bg-muted/50 focus-within:bg-muted/50"
               >
                 <a
-                  href={`#poll-${poll.id}`}
+                  onClick={() =>
+                    navigate({
+                      to: "/dashboard/polls/$pollId",
+                      params: { pollId: poll.id },
+                    })
+                  }
                   aria-label={`Open poll: ${poll.title}`}
                   className="absolute inset-0 z-0 rounded-xl outline-none focus-visible:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
                 />
