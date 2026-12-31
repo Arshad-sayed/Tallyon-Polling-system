@@ -3,6 +3,7 @@ import { useReducedMotion, type Variants } from "motion/react";
 
 import CreatePollButton from "@/components/admin-dashboard/CreatePollButton";
 import DashboardStats from "@/components/admin-dashboard/DashboardStats";
+import RecentPolls from "@/components/admin-dashboard/RecentPolls";
 import { TallyonLogo } from "@/components/layout/TallyonLogo";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import { SoundToggle } from "@/components/ui/sound";
@@ -131,6 +132,7 @@ function Dashboard() {
         <div className="mt-4 flex justify-end">
           <CreatePollButton />
         </div>
+        <RecentPolls />
       </main>
     </div>
   );

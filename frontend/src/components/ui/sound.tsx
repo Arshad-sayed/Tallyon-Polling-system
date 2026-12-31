@@ -429,6 +429,8 @@ function SoundEffectListener() {
     const DRAG_SLOP_PX = 3
 
     let grab: { x: number; y: number; dragged: boolean } | null = null
+    let touch: { x: number; y: number; moved: boolean } | null = null
+    let lastPointerType = ''
     let nextTickAt = 0
     const queued = new Set<ReturnType<typeof setTimeout>>()
 
@@ -455,31 +457,34 @@ function SoundEffectListener() {
       return true
     }
 
-    const ratchet = (el: HTMLElement, from: number, to: number) => {
-      const { min, max, step } = sliderRange(el)
-      const crossed = Math.round(Math.abs(to - from) / step)
-      if (!Number.isFinite(crossed) || crossed < 1) return
-
-      const now = performance.now()
-      nextTickAt = Math.max(nextTickAt, now)
-      const direction = Math.sign(to - from)
-
-      for (let i = 1; i <= crossed; i++) {
-
-        const value = from + direction * step * i
-        if (!tick(span(min, max, value) * 900, now)) break
-      }
-    }
-
     const onPointerDown = (event: PointerEvent) => {
 
       if (event.button !== 0 || !(event.target instanceof Element)) return
 
       if (event.target.closest('[inert]')) return
+      lastPointerType = event.pointerType
+      if (event.pointerType !== 'mouse') {
+        touch = { x: event.clientX, y: event.clientY, moved: false }
+      } else {
+        touch = null
+      }
       const cue = soundFor(event.target)
       if (!cue) return
       if (cue.sound === 'tick') grab = { x: event.clientX, y: event.clientY, dragged: false }
-      play(patch, cue)
+      if (event.pointerType === 'mouse') play(patch, cue)
+    }
+
+    const onClick = (event: MouseEvent) => {
+
+      if (event.detail === 0) return
+      if (lastPointerType === 'mouse') return
+      const state = touch
+      touch = null
+      if (!state || state.moved) return
+      if (!(event.target instanceof Element)) return
+      if (event.target.closest('[inert]')) return
+      const cue = soundFor(event.target)
+      if (cue) play(patch, cue)
     }
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -494,14 +499,27 @@ function SoundEffectListener() {
     }
 
     const onPointerMove = (event: PointerEvent) => {
+      if (
+        touch &&
+        Math.hypot(event.clientX - touch.x, event.clientY - touch.y) > DRAG_SLOP_PX
+      ) {
+        touch.moved = true
+      }
       if (!grab || grab.dragged) return
       if (Math.hypot(event.clientX - grab.x, event.clientY - grab.y) > DRAG_SLOP_PX)
         grab.dragged = true
     }
 
-    const onPointerUp = () => {
+    const onPointerUp = (event: PointerEvent) => {
       if (grab) stopTicking()
       grab = null
+      if (event.pointerType === 'mouse') touch = null
+    }
+
+    const onPointerCancel = () => {
+      if (grab) stopTicking()
+      grab = null
+      touch = null
     }
 
     const onContextMenu = () => play(patch, { sound: 'open' })
@@ -533,12 +551,9 @@ function SoundEffectListener() {
 
             if (value === null || record.oldValue === null) break
 
-            if (grab && !grab.dragged) break
+            // Dragging a slider is a movement gesture and stays silent.
+            if (grab) break
             slid = true
-            if (grab) {
-              ratchet(el, Number(record.oldValue), Number(value))
-              break
-            }
             const { min, max } = sliderRange(el)
             const now = performance.now()
             nextTickAt = Math.max(nextTickAt, now)
@@ -570,7 +585,8 @@ function SoundEffectListener() {
     document.addEventListener('pointerdown', onPointerDown, true)
     document.addEventListener('pointermove', onPointerMove, true)
     document.addEventListener('pointerup', onPointerUp, true)
-    document.addEventListener('pointercancel', onPointerUp, true)
+    document.addEventListener('pointercancel', onPointerCancel, true)
+    document.addEventListener('click', onClick, true)
     document.addEventListener('keydown', onKeyDown, true)
     document.addEventListener('contextmenu', onContextMenu, true)
     document.addEventListener('input', onInput, true)
@@ -580,7 +596,8 @@ function SoundEffectListener() {
       document.removeEventListener('pointerdown', onPointerDown, true)
       document.removeEventListener('pointermove', onPointerMove, true)
       document.removeEventListener('pointerup', onPointerUp, true)
-      document.removeEventListener('pointercancel', onPointerUp, true)
+      document.removeEventListener('pointercancel', onPointerCancel, true)
+      document.removeEventListener('click', onClick, true)
       document.removeEventListener('keydown', onKeyDown, true)
       document.removeEventListener('contextmenu', onContextMenu, true)
       document.removeEventListener('input', onInput, true)
