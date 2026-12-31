@@ -14,9 +14,9 @@ import {
 } from "@/components/ui/resizable-navbar";
 
 const navLinks = [
-  { name: "Features", link: "#features" },
-  { name: "How it works", link: "#how-it-works" },
-  { name: "About", link: "#about" },
+  { name: "Features", link: "#why-tallyon" },
+  { name: "FAQs", link: "#faq" },
+  { name: "About", link: "#cover-demo" },
 ];
 
 function TallyonLogo() {

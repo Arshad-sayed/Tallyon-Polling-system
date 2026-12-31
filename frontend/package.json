@@ -17,6 +17,7 @@
     "@tsparticles/engine": "^3.9.1",
     "@tsparticles/react": "^3.0.0",
     "@tsparticles/slim": "^3.9.1",
+    "@web-kits/audio": "^0.2.0",
     "axios": "^1.23.0",
     "border-beam": "^1.4.1",
     "class-variance-authority": "^0.7.1",

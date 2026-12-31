@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+
 import "./App.css";
 import CoverDemo from "./components/cover-demo";
 import CallToAction from "./components/landing/CallToAction";
@@ -7,18 +8,13 @@ import FAQ from "./components/landing/FAQ";
 import Footer from "./components/landing/Footer";
 import { GardenButterfliesBackground } from "./components/landing/GardenButterfliesBackground";
 import Hero from "./components/landing/Hero";
-import Dashboard from "./components/admin-dashboard/Dashboard";
 
 function App() {
-  const [showDashboard, setShowDashboard] = useState(false);
-
-  if (showDashboard) {
-    return <Dashboard />;
-  }
+  const navigate = useNavigate();
 
   return (
     <main>
-      <Hero onCreatePoll={() => setShowDashboard(true)} />
+      <Hero onCreatePoll={() => navigate({ to: "/dashboard" })} />
       <div className="relative flow-root">
         <CloudBackground />
         <CallToAction className="absolute inset-0 mt-5" />
