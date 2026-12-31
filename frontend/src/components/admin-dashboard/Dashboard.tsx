@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { useReducedMotion, type Variants } from "motion/react";
 
+import CreatePollButton from "@/components/admin-dashboard/CreatePollButton";
 import DashboardStats from "@/components/admin-dashboard/DashboardStats";
 import { TallyonLogo } from "@/components/layout/TallyonLogo";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
@@ -27,9 +28,9 @@ const reducedMotionItemVariants: Variants = {
 
 function getInitialTheme(): Theme {
   try {
-    return localStorage.getItem("theme") === "dark" ? "dark" : "light";
+    return localStorage.getItem("theme") === "light" ? "light" : "dark";
   } catch {
-    return "light";
+    return "dark";
   }
 }
 
@@ -127,6 +128,9 @@ function Dashboard() {
 
       <main className="mx-auto w-full max-w-7xl px-5 pb-10 sm:px-6 lg:px-8">
         <DashboardStats />
+        <div className="mt-4 flex justify-end">
+          <CreatePollButton />
+        </div>
       </main>
     </div>
   );
