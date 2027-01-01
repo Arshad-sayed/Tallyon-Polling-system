@@ -38,7 +38,7 @@ function AdminPollManagement() {
 
           <section
             aria-label="Poll statistics"
-            className="md:flex md:flex-1 md:justify-center md:pr-20"
+            className="md:flex md:flex-1 md:justify-center lg:pr-20"
           >
             <div className="grid w-full grid-cols-2 gap-2 md:flex md:w-auto md:flex-wrap md:items-center md:justify-center md:gap-3">
               <StatCard
@@ -119,10 +119,7 @@ function AdminPollManagement() {
       )}
       </main>
 
-      <ParticipantsSheet
-        participants={poll?.participants ?? []}
-        totalParticipants={poll?.totalParticipants ?? 0}
-      />
+      <ParticipantsSheet participants={poll?.participants ?? []} />
     </Sheet>
   );
 }

@@ -1,10 +1,12 @@
+import { useEffect, useState } from "react";
 import { PanelRightClose, PanelRightOpen } from "lucide-react";
+import { useReducedMotion } from "motion/react";
 
+import { BlurFade } from "@/components/ui/blur-fade";
 import { Button } from "@/components/ui/button";
 import {
   SheetClose,
   SheetContent,
-  SheetDescription,
   SheetHeader,
   SheetTitle,
   SheetTrigger,
@@ -12,6 +14,11 @@ import {
 import { cn } from "@/lib/utils";
 
 import type { PollParticipant } from "./types";
+
+const reducedMotionRowVariant = {
+  hidden: { y: 0 },
+  visible: { y: 0 },
+};
 
 interface ParticipantsTriggerProps {
   className?: string;
@@ -37,60 +44,68 @@ export function ParticipantsTrigger({ className }: ParticipantsTriggerProps) {
   );
 }
 
-function getInitials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
+function useIsDarkTheme() {
+  const [isDark, setIsDark] = useState(
+    () =>
+      document
+        .getElementById("root")
+        ?.firstElementChild?.classList.contains("dark") ?? false,
+  );
 
-  return `${parts[0].charAt(0)}${parts[parts.length - 1].charAt(0)}`.toUpperCase();
+  useEffect(() => {
+    const target = document.getElementById("root")?.firstElementChild;
+    if (!target) return;
+
+    const updateTheme = () => setIsDark(target.classList.contains("dark"));
+    updateTheme();
+
+    const observer = new MutationObserver(updateTheme);
+    observer.observe(target, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+
+    return () => observer.disconnect();
+  }, []);
+
+  return isDark;
 }
 
 interface ParticipantsSheetProps {
   participants: PollParticipant[];
-  totalParticipants: number;
 }
 
-function ParticipantsSheet({
-  participants,
-  totalParticipants,
-}: ParticipantsSheetProps) {
-  const votedCount = participants.filter(
-    (participant) => participant.hasVoted,
-  ).length;
-  const totalCount =
-    totalParticipants > 0 ? totalParticipants : participants.length;
+function ParticipantsSheet({ participants }: ParticipantsSheetProps) {
+  const isDark = useIsDarkTheme();
+  const prefersReducedMotion = useReducedMotion();
 
   return (
     <SheetContent
       side="right"
       showCloseButton={false}
-      className="h-dvh gap-0 border-l border-border bg-card p-0 text-card-foreground data-[side=right]:h-dvh data-[side=right]:w-full data-[side=right]:sm:w-[360px]"
+      className={cn(
+        "h-dvh gap-0 border-l border-border bg-card p-0 text-card-foreground data-[side=right]:h-dvh data-[side=right]:w-full data-[side=right]:sm:w-[360px]",
+        isDark && "dark",
+      )}
     >
-      <SheetHeader className="shrink-0 border-b border-border px-5 py-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <SheetTitle className="font-heading text-base font-semibold tracking-tight text-foreground">
-              Participants
-            </SheetTitle>
-            <SheetDescription className="mt-0.5 text-xs text-muted-foreground">
-              {votedCount} of {totalCount} voted
-            </SheetDescription>
-          </div>
+      <SheetHeader className="flex shrink-0 flex-row items-center justify-between gap-3 border-b border-border px-5 py-4">
+        <SheetTitle className="min-w-0 font-heading text-base font-semibold tracking-tight text-foreground">
+          Participants
+        </SheetTitle>
 
-          <SheetClose
-            render={
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Close participants"
-                className="shrink-0 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-              />
-            }
-          >
-            <PanelRightClose aria-hidden="true" className="size-4" />
-          </SheetClose>
-        </div>
+        <SheetClose
+          render={
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Close participants"
+              className="shrink-0 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+            />
+          }
+        >
+          <PanelRightClose aria-hidden="true" className="size-4" />
+        </SheetClose>
       </SheetHeader>
 
       <div
@@ -103,36 +118,37 @@ function ParticipantsSheet({
           </p>
         ) : (
           <ul className="space-y-1">
-            {participants.map((participant) => (
-              <li
-                key={participant.id}
-                className="flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-muted/50"
-              >
-                <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                  <span
-                    aria-hidden="true"
-                    className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-xs font-semibold text-foreground"
-                  >
-                    {getInitials(participant.name)}
-                  </span>
+            {participants.map((participant, index) => (
+              <li key={participant.id}>
+                <BlurFade
+                  direction="left"
+                  delay={Math.min(index, 8) * 0.04}
+                  duration={0.3}
+                  variant={
+                    prefersReducedMotion
+                      ? reducedMotionRowVariant
+                      : undefined
+                  }
+                  className="flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-muted/50"
+                >
                   <span
                     title={participant.name}
-                    className="min-w-0 truncate text-sm font-medium text-foreground"
+                    className="min-w-0 flex-1 truncate text-sm font-medium text-foreground"
                   >
                     {participant.name}
                   </span>
-                </div>
 
-                <span
-                  className={cn(
-                    "inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[11px] font-medium",
-                    participant.hasVoted
-                      ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-                      : "border-border bg-muted/60 text-muted-foreground",
-                  )}
-                >
-                  {participant.hasVoted ? "Voted" : "Not voted"}
-                </span>
+                  <span
+                    className={cn(
+                      "inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[11px] font-medium",
+                      participant.hasVoted
+                        ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                        : "border-red-500/30 bg-red-50 text-red-700 dark:border-red-500/40 dark:bg-red-500/15 dark:text-red-300",
+                    )}
+                  >
+                    {participant.hasVoted ? "Voted" : "Not voted"}
+                  </span>
+                </BlurFade>
               </li>
             ))}
           </ul>
