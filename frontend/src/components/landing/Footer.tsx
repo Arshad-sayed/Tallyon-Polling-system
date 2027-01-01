@@ -3,6 +3,7 @@
 import { motion, useReducedMotion } from "motion/react";
 
 import tallyonIcon from "@/assets/brand/tallyon-people-icon.svg";
+import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
 
 const ANIMATION_DURATION = 0.6;
 const DELAY_INCREMENT = 0.1;
@@ -254,6 +255,11 @@ export function FooterSimple({
                 </ul>
               </motion.div>
             ) : null}
+
+            {/* Logout Button */}
+            <div className="flex items-start justify-end sm:col-span-2">
+              <InteractiveHoverButton text="Logout" />
+            </div>
           </div>
         </motion.div>
       </div>
