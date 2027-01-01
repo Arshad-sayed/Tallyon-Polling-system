@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "@tanstack/react-router";
-import { ArrowLeft, Loader2, Users } from "lucide-react";
-import { useReducedMotion, type Variants } from "motion/react";
+import { useNavigate, useParams } from "@tanstack/react-router";
+import { Loader2, Users } from "lucide-react";
 
 import StatCard from "@/components/admin-dashboard/StatCard";
+import HostedByCard from "@/components/hover-border-gradient-demo";
 import { Button } from "@/components/ui/button";
-import { TextAnimate } from "@/components/ui/text-animate";
 
 import ParticipantsSidebar from "./ParticipantsSidebar";
 import PollControls from "./PollControls";
@@ -14,23 +13,9 @@ import PollInfo from "./PollInfo";
 import SharePollLink from "./SharePollLink";
 import { useAdminPoll } from "./useAdminPoll";
 
-const TEXT_ANIMATION_DURATION = 0.4;
-
-const reducedMotionItemVariants: Variants = {
-  hidden: { opacity: 1, y: 0, filter: "blur(0px)" },
-  show: {
-    opacity: 1,
-    y: 0,
-    filter: "blur(0px)",
-    transition: { duration: 0 },
-  },
-  exit: { opacity: 0, transition: { duration: 0 } },
-};
-
 function AdminPollManagement() {
   const { pollId } = useParams({ from: "/dashboard/polls/$pollId" });
   const navigate = useNavigate();
-  const prefersReducedMotion = useReducedMotion();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const {
@@ -59,31 +44,8 @@ function AdminPollManagement() {
 
   return (
     <main className="mx-auto w-full max-w-7xl px-5 pb-10 sm:px-6 lg:px-8">
-      <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <Link
-            to="/dashboard"
-            className="inline-flex items-center gap-1.5 rounded-sm text-sm font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <ArrowLeft aria-hidden="true" className="size-4" />
-            Dashboard
-          </Link>
-
-          <TextAnimate
-            as="h1"
-            animation="blurInUp"
-            by="word"
-            duration={TEXT_ANIMATION_DURATION}
-            startOnView={false}
-            once
-            variants={
-              prefersReducedMotion ? reducedMotionItemVariants : undefined
-            }
-            className="mt-2 font-heading text-[26px] leading-tight font-semibold tracking-tight text-foreground sm:text-3xl"
-          >
-            Poll Management
-          </TextAnimate>
-        </div>
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+        <HostedByCard hostName={hostName} />
 
         {poll && (
           <Button
