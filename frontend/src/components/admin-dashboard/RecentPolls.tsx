@@ -1,24 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 
 import { FaviconSearch } from "@/components/unlumen-ui/favicon-search";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 
 type PollStatus = "Active" | "Completed" | "Pending";
@@ -35,10 +18,6 @@ interface RecentPoll {
   status: PollStatus;
   votes: number;
 }
-
-type ConfirmAction =
-  | { type: "end"; poll: RecentPoll }
-  | { type: "delete"; poll: RecentPoll };
 
 const DAY_MS = 86_400_000;
 
@@ -193,61 +172,6 @@ function ChevronRight() {
   );
 }
 
-function MoreIcon() {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      aria-hidden="true"
-      className="size-4"
-    >
-      <circle cx="5" cy="12" r="1.5" />
-      <circle cx="12" cy="12" r="1.5" />
-      <circle cx="19" cy="12" r="1.5" />
-    </svg>
-  );
-}
-
-function PollMenu({
-  poll,
-  onCopy,
-  onEnd,
-  onDelete,
-}: {
-  poll: RecentPoll;
-  onCopy: (poll: RecentPoll) => void;
-  onEnd: (poll: RecentPoll) => void;
-  onDelete: (poll: RecentPoll) => void;
-}) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        aria-label={`Actions for ${poll.title}`}
-        className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-      >
-        <MoreIcon />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-40">
-        <DropdownMenuItem onClick={() => onCopy(poll)}>
-          Copy link
-        </DropdownMenuItem>
-        {poll.status === "Active" && (
-          <DropdownMenuItem onClick={() => onEnd(poll)}>
-            End poll
-          </DropdownMenuItem>
-        )}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem variant="destructive" onClick={() => onDelete(poll)}>
-          Delete
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
 function LeadingOption({ poll }: { poll: RecentPoll }) {
   if (poll.votes === 0 || !poll.leadingOption) return null;
 
@@ -271,20 +195,9 @@ function LeadingOption({ poll }: { poll: RecentPoll }) {
 function RecentPolls() {
   const navigate = useNavigate();
 
-  const [polls, setPolls] = useState<RecentPoll[]>(initialPolls);
+  const polls = initialPolls;
   const [activeFilter, setActiveFilter] = useState<PollFilter>("All");
   const [query, setQuery] = useState("");
-  const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(
-    null,
-  );
-  const [copiedPollId, setCopiedPollId] = useState<string | null>(null);
-  const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current);
-    };
-  }, []);
 
   const counts: Record<PollFilter, number> = {
     All: polls.length,
@@ -302,57 +215,6 @@ function RecentPolls() {
       poll.title.toLowerCase().includes(normalizedQuery);
     return matchesFilter && matchesSearch;
   });
-
-  const handleCopyLink = async (poll: RecentPoll) => {
-    const link = `${window.location.origin}/polls/${poll.id}`;
-
-    try {
-      await navigator.clipboard.writeText(link);
-    } catch {
-      const textarea = document.createElement("textarea");
-      textarea.value = link;
-      textarea.setAttribute("readonly", "");
-      textarea.style.position = "fixed";
-      textarea.style.opacity = "0";
-      document.body.appendChild(textarea);
-      textarea.select();
-      try {
-        document.execCommand("copy");
-      } catch {
-        document.body.removeChild(textarea);
-        return;
-      }
-      document.body.removeChild(textarea);
-    }
-
-    setCopiedPollId(poll.id);
-    if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current);
-    copyTimeoutRef.current = setTimeout(() => setCopiedPollId(null), 2000);
-  };
-
-  const handleConfirm = () => {
-    if (!confirmAction) return;
-
-    if (confirmAction.type === "end") {
-      setPolls((current) =>
-        current.map((poll) =>
-          poll.id === confirmAction.poll.id
-            ? {
-                ...poll,
-                status: "Completed" as const,
-                endDate: new Date().toISOString(),
-              }
-            : poll,
-        ),
-      );
-    } else {
-      setPolls((current) =>
-        current.filter((poll) => poll.id !== confirmAction.poll.id),
-      );
-    }
-
-    setConfirmAction(null);
-  };
 
   const emptyMessage = (
     <p className="py-10 text-center text-sm text-muted-foreground">
@@ -416,7 +278,6 @@ function RecentPolls() {
               <span>Poll</span>
               <span>Status</span>
               <span className="text-right">Votes</span>
-              <span className="sr-only">Actions</span>
             </div>
             <ul className="divide-y divide-border">
               {filteredPolls.map((poll) => (
@@ -453,18 +314,6 @@ function RecentPolls() {
                   </div>
                   <div className="pointer-events-none relative z-10 flex items-center justify-end gap-1">
                     <ChevronRight />
-                    <div className="pointer-events-auto relative z-20">
-                      <PollMenu
-                        poll={poll}
-                        onCopy={handleCopyLink}
-                        onEnd={(target) =>
-                          setConfirmAction({ type: "end", poll: target })
-                        }
-                        onDelete={(target) =>
-                          setConfirmAction({ type: "delete", poll: target })
-                        }
-                      />
-                    </div>
                   </div>
                 </li>
               ))}
@@ -496,23 +345,9 @@ function RecentPolls() {
                   className="absolute inset-0 z-0 rounded-xl outline-none focus-visible:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
                 />
                 <div className="pointer-events-none relative z-10 p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="min-w-0 text-sm font-medium break-words text-foreground">
-                      {poll.title}
-                    </p>
-                    <div className="pointer-events-auto relative z-20 -mt-2 -mr-2">
-                      <PollMenu
-                        poll={poll}
-                        onCopy={handleCopyLink}
-                        onEnd={(target) =>
-                          setConfirmAction({ type: "end", poll: target })
-                        }
-                        onDelete={(target) =>
-                          setConfirmAction({ type: "delete", poll: target })
-                        }
-                      />
-                    </div>
-                  </div>
+                  <p className="min-w-0 text-sm font-medium break-words text-foreground">
+                    {poll.title}
+                  </p>
                   <LeadingOption poll={poll} />
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs text-muted-foreground">
@@ -535,50 +370,6 @@ function RecentPolls() {
         )}
       </div>
 
-      <AlertDialog
-        open={confirmAction !== null}
-        onOpenChange={(open) => {
-          if (!open) setConfirmAction(null);
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {confirmAction?.type === "delete"
-                ? "Delete this poll?"
-                : "End this poll?"}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {confirmAction?.type === "delete"
-                ? `This will permanently remove "${confirmAction.poll.title}" and its votes.`
-                : confirmAction
-                  ? `"${confirmAction.poll.title}" will be marked as completed.`
-                  : ""}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              variant={
-                confirmAction?.type === "delete" ? "destructive" : "default"
-              }
-              onClick={handleConfirm}
-            >
-              {confirmAction?.type === "delete" ? "Delete" : "End poll"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      {copiedPollId && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed bottom-6 left-1/2 z-[60] -translate-x-1/2 rounded-lg border border-border bg-popover px-3 py-2 text-xs font-medium text-popover-foreground shadow-sm"
-        >
-          Link copied
-        </div>
-      )}
     </section>
   );
 }
