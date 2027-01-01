@@ -2,8 +2,10 @@
 
 import { motion, useReducedMotion } from "motion/react";
 
+
 import tallyonIcon from "@/assets/brand/tallyon-people-icon.svg";
 import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
+import { useAuth } from "@/auth/AuthContext";
 
 const ANIMATION_DURATION = 0.6;
 const DELAY_INCREMENT = 0.1;
@@ -30,6 +32,7 @@ interface FooterSimpleProps {
 }
 
 export function FooterSimple({
+  
   companyName = "Tallyon",
   description = "Make every opinion count. Create a poll, share it, and see what everyone thinks.",
   links = {
@@ -51,6 +54,8 @@ export function FooterSimple({
 }: FooterSimpleProps) {
   const shouldReduceMotion = useReducedMotion();
 
+  const { isAuthenticated, isLoading, logout } = useAuth();
+
   return (
     <footer className="font-primary border-t border-neutral-200 bg-white text-neutral-950">
       <div className="mx-auto w-full max-w-7xl px-5 py-12 sm:px-6">
@@ -68,6 +73,7 @@ export function FooterSimple({
             shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }
           }
         >
+          
           {/* Company Info */}
           <div className="lg:col-span-2">
             <motion.div
@@ -91,11 +97,7 @@ export function FooterSimple({
               }
             >
               <div className="mb-4 flex items-center gap-2">
-                <img
-                  src={tallyonIcon}
-                  alt=""
-                  className="size-8 shrink-0"
-                />
+                <img src={tallyonIcon} alt="" className="size-8 shrink-0" />
                 <h2
                   className="font-bold text-2xl text-neutral-950"
                   style={{ fontFamily: '"Jost", sans-serif' }}
@@ -257,9 +259,11 @@ export function FooterSimple({
             ) : null}
 
             {/* Logout Button */}
-            <div className="flex items-start justify-end sm:col-span-2">
-              <InteractiveHoverButton text="Logout" />
-            </div>
+            {!isLoading && isAuthenticated && (
+              <div className="flex items-start justify-end sm:col-span-2">
+                <InteractiveHoverButton text="Logout" onClick={logout} />
+              </div>
+            )}
           </div>
         </motion.div>
       </div>

@@ -5,12 +5,15 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { getMe } from "./auth.api";
+import { getApiErrorMessage, isNotifiedApiError } from "@/lib/api-error";
+import { notifyError } from "@/lib/notifications";
+import { getMe, logout } from "./auth.api";
 
 type AuthContextType = {
   userId: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  logout: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -34,9 +37,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     checkAuth();
   }, []);
 
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch (error) {
+      if (!isNotifiedApiError(error)) {
+        notifyError(
+          getApiErrorMessage(error, "Unable to log out. Please try again."),
+        );
+      }
+      return;
+    }
+
+    setUserId(null);
+    window.location.href = import.meta.env.VITE_FRONTEND_URL;
+  };
+
   return (
     <AuthContext.Provider
-      value={{ userId, isAuthenticated: Boolean(userId), isLoading }}
+      value={{
+        userId,
+        isAuthenticated: Boolean(userId),
+        isLoading,
+        logout: handleLogout,
+      }}
     >
       {children}
     </AuthContext.Provider>
