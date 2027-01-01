@@ -1,4 +1,4 @@
-import { StrictMode, type ReactNode } from "react";
+import { StrictMode, type ReactNode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "@tanstack/react-router";
 
@@ -29,6 +29,10 @@ function BeuiSoundBridge({ children }: { children: ReactNode }) {
 function AppRouter() {
   const auth = useAuth();
 
+  useEffect(() => {
+    router.invalidate();
+  }, [auth.isAuthenticated, auth.isLoading]);
+
   return <RouterProvider router={router} context={{ auth }} />;
 }
 
@@ -38,7 +42,7 @@ createRoot(document.getElementById("root")!).render(
       <BeuiSoundBridge>
         <SmoothScroll>
           <AuthProvider>
-             <AppRouter />
+            <AppRouter />
           </AuthProvider>
         </SmoothScroll>
       </BeuiSoundBridge>

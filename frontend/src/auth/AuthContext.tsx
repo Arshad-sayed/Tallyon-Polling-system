@@ -9,8 +9,8 @@ import { getMe } from "./auth.api";
 
 type AuthContextType = {
   userId: string | null;
-  isAuthenticated: Boolean;
-  isLoading: Boolean;
+  isAuthenticated: boolean;
+  isLoading: boolean;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);

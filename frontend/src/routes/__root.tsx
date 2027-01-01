@@ -1,7 +1,8 @@
 import { Agentation } from "agentation";
-import { createRootRoute, Outlet } from "@tanstack/react-router";
+import { createRootRouteWithContext, Outlet } from "@tanstack/react-router";
+import type { RouterContext } from "../auth/router-context";
 
-export const route = createRootRoute({
+export const route = createRootRouteWithContext<RouterContext>()({
   component: () => (
     <>
       <Outlet />

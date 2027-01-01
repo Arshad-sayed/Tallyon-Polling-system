@@ -8,6 +8,7 @@ import { dashboardCreateRoute } from "./routes/dashboard.create";
 import { dashboardPollRoute } from "./routes/dashboard.polls.$pollId";
 import { pollsRoute } from "./routes/polls";
 import { participantPollRoute } from "./routes/polls.$pollSlug";
+import type { RouterContext } from "./auth/router-context";
 
 const dashboardRouteTree = dashboardRoute.addChildren([
   dashboardIndexRoute,
@@ -23,16 +24,9 @@ const routeTree = rootRoute.addChildren([
   pollsRouteTree,
 ]);
 
-type RouterContext = {
-  auth: {
-    isAuthenticated: Boolean;
-    isLoading: Boolean;
-  };
-};
-
 export const router = createRouter({
   routeTree,
-  context: { auth: undefined! } as RouterContext,
+  context: { auth: undefined! },
 });
 
 declare module "@tanstack/react-router" {
