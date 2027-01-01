@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 
+import { useAuth } from "@/auth/AuthContext";
+import { loginWithAuthbase } from "@/auth/auth.utils";
 import { TallyonLogo } from "@/components/layout/TallyonLogo";
 import { GlossyActionButton } from "@/components/ui/glossy-action-button";
 import { MagneticButton } from "@/components/ui/magnetic-button";
@@ -20,8 +23,28 @@ const navLinks = [
 ];
 
 function TallyonNavbar() {
+  const navigate = useNavigate();
+  const { isAuthenticated, isLoading } = useAuth();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isPastHeroGradient, setIsPastHeroGradient] = useState(false);
+
+  const authActionLabel = isLoading
+    ? null
+    : isAuthenticated
+      ? "Go to dashboard"
+      : "Login with Authbase";
+
+  const handleAuthAction = () => {
+    if (isLoading) return;
+
+    setIsMenuOpen(false);
+
+    if (isAuthenticated) {
+      navigate({ to: "/dashboard" });
+    } else {
+      loginWithAuthbase();
+    }
+  };
 
   useEffect(() => {
     const boundary = document.querySelector(".hero-gradient");
@@ -48,8 +71,15 @@ function TallyonNavbar() {
         />
         <div className="relative z-20 ml-auto hidden items-center lg:flex">
           <MagneticButton>
-            <GlossyActionButton type="button" variant="brand" size="sm" withArrow>
-              Login with Authbase
+            <GlossyActionButton
+              type="button"
+              variant="brand"
+              size="sm"
+              withArrow
+              disabled={isLoading}
+              onClick={handleAuthAction}
+            >
+              {authActionLabel}
             </GlossyActionButton>
           </MagneticButton>
         </div>
@@ -88,9 +118,10 @@ function TallyonNavbar() {
                 fullWidth
                 withArrow
                 className="mt-2"
-                onClick={() => setIsMenuOpen(false)}
+                disabled={isLoading}
+                onClick={handleAuthAction}
               >
-                Login with Authbase
+                {authActionLabel}
               </GlossyActionButton>
             </MagneticButton>
           </div>

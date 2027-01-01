@@ -28,9 +28,16 @@ function App() {
       />
       <div className="relative flow-root">
         <CloudBackground />
-        <CallToAction onCreatePoll={()=> {
-          
-        }} className="absolute inset-0 mt-5" />
+        <CallToAction
+          onCreatePoll={() => {
+            if (isAuthenticated) {
+              navigate({ to: "/dashboard" });
+            } else {
+              loginWithAuthbase();
+            }
+          }}
+          className="absolute inset-0 mt-5"
+        />
       </div>
       <FAQ />
       <Footer />
