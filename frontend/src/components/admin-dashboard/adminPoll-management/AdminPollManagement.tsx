@@ -89,7 +89,7 @@ function AdminPollManagement() {
       ) : (
         <>
           <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(300px,360px)]">
-            <PollInfo poll={poll} hostName={hostName} />
+            <PollInfo poll={poll} />
 
             <div className="flex flex-col gap-4">
               <PollCountdown

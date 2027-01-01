@@ -30,28 +30,19 @@ function StatusBadge({ status }: { status: PollStatus }) {
 
 interface PollInfoProps {
   poll: AdminPoll;
-  hostName: string | null;
 }
 
-function PollInfo({ poll, hostName }: PollInfoProps) {
+function PollInfo({ poll }: PollInfoProps) {
   return (
     <section
       aria-label="Poll information"
       className="rounded-xl border border-border bg-card p-5 text-card-foreground shadow-[0_3px_6px_-4px_rgba(15,23,42,0.16)] sm:p-6 dark:shadow-[0_3px_6px_-4px_rgba(0,0,0,0.5)]"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-            Hosted by
-          </p>
-          <p className="mt-1 truncate text-sm font-medium text-foreground">
-            {hostName ?? "—"}
-          </p>
-        </div>
+      <div className="flex justify-end">
         <StatusBadge status={poll.status} />
       </div>
 
-      <h2 className="mt-5 font-heading text-2xl leading-snug font-semibold tracking-tight break-words text-foreground sm:text-[28px]">
+      <h2 className="mt-5 text-center font-heading text-2xl leading-snug font-semibold tracking-tight break-words text-foreground sm:text-[28px]">
         {poll.question}
       </h2>
 
@@ -63,19 +54,20 @@ function PollInfo({ poll, hostName }: PollInfoProps) {
               : Math.min(100, Math.max(0, option.percentage));
 
           return (
-            <li key={option.id}>
-              <div className="flex items-baseline justify-between gap-4">
-                <span className="min-w-0 text-sm font-medium break-words text-foreground">
-                  {option.text}
-                </span>
-                <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
-                  <span className="font-semibold text-foreground">
-                    {percentage.toFixed(1)}%
-                  </span>{" "}
-                  · {option.votes.toLocaleString()}{" "}
-                  {option.votes === 1 ? "vote" : "votes"}
-                </span>
-              </div>
+            <li
+              key={option.id}
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-3 md:items-center md:gap-x-6"
+            >
+              <span className="min-w-0 text-sm font-medium break-words text-foreground">
+                {option.text}
+              </span>
+              <span className="shrink-0 text-sm text-muted-foreground tabular-nums md:row-span-2 md:self-center">
+                <span className="font-semibold text-foreground">
+                  {percentage.toFixed(1)}%
+                </span>{" "}
+                · {option.votes.toLocaleString()}{" "}
+                {option.votes === 1 ? "vote" : "votes"}
+              </span>
 
               <div
                 role="progressbar"
@@ -83,7 +75,7 @@ function PollInfo({ poll, hostName }: PollInfoProps) {
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={Math.round(percentage)}
-                className="mt-3 h-2 overflow-hidden rounded-full bg-muted"
+                className="col-span-2 h-2 overflow-hidden rounded-full bg-muted md:col-span-1 md:col-start-1 md:row-start-2"
               >
                 <div
                   className="h-full origin-left rounded-full bg-[#2563EB] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
