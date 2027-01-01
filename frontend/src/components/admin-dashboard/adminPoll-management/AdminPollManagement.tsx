@@ -4,7 +4,9 @@ import { Loader2 } from "lucide-react";
 import StatCard from "@/components/admin-dashboard/StatCard";
 import HostedByCard from "@/components/hover-border-gradient-demo";
 import { Button } from "@/components/ui/button";
+import { Sheet } from "@/components/ui/sheet";
 
+import ParticipantsSheet, { ParticipantsTrigger } from "./ParticipantsPanel";
 import PollControls from "./PollControls";
 import PollCountdown from "./PollCountdown";
 import PollInfo from "./PollInfo";
@@ -29,30 +31,37 @@ function AdminPollManagement() {
   } = useAdminPoll(pollId);
 
   return (
-    <main className="mx-auto w-full max-w-7xl px-5 pb-10 sm:px-6 lg:px-8">
-      <div className="mt-6 flex flex-col gap-4 md:flex-row md:flex-wrap md:items-center md:gap-2">
-        <HostedByCard hostName={hostName} />
+    <Sheet>
+      <main className="mx-auto w-full max-w-7xl px-5 pb-10 sm:px-6 lg:px-8">
+        <div className="mt-6 flex flex-col gap-4 md:flex-row md:flex-wrap md:items-center md:gap-2">
+          <HostedByCard hostName={hostName} />
 
-        <section
-          aria-label="Poll statistics"
-          className="md:flex md:flex-1 md:justify-center md:pr-20"
-        >
-          <div className="grid w-full grid-cols-2 gap-2 md:flex md:w-auto md:flex-wrap md:items-center md:justify-center md:gap-3">
-            <StatCard
-              compact
-              title="Total Participants"
-              value={poll?.totalParticipants ?? 0}
-            />
-            <StatCard
-              compact
-              title="Total Votes"
-              value={poll?.totalVotes ?? 0}
-            />
-          </div>
-        </section>
-      </div>
+          <section
+            aria-label="Poll statistics"
+            className="md:flex md:flex-1 md:justify-center md:pr-20"
+          >
+            <div className="grid w-full grid-cols-2 gap-2 md:flex md:w-auto md:flex-wrap md:items-center md:justify-center md:gap-3">
+              <StatCard
+                compact
+                title="Total Participants"
+                value={poll?.totalParticipants ?? 0}
+              />
+              <StatCard
+                compact
+                title="Total Votes"
+                value={poll?.totalVotes ?? 0}
+              />
+            </div>
+          </section>
 
-      {loading ? (
+          <ParticipantsTrigger className="hidden md:inline-flex" />
+        </div>
+
+        <div className="mt-3 flex justify-end md:hidden">
+          <ParticipantsTrigger />
+        </div>
+
+        {loading ? (
         <div className="mt-4 flex min-h-64 items-center justify-center gap-2 rounded-xl border border-border bg-card">
           <Loader2
             aria-hidden="true"
@@ -88,10 +97,10 @@ function AdminPollManagement() {
         </div>
       ) : (
         <>
-          <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(300px,360px)]">
+          <div className="mt-3 grid gap-4 md:mt-4 lg:grid-cols-[minmax(0,1fr)_minmax(300px,360px)]">
             <PollInfo poll={poll} />
 
-            <div className="flex flex-col gap-4">
+            <div className="flex min-w-0 flex-col gap-4">
               <PollCountdown
                 status={poll.status}
                 remainingSeconds={remainingSeconds}
@@ -108,7 +117,13 @@ function AdminPollManagement() {
           </div>
         </>
       )}
-    </main>
+      </main>
+
+      <ParticipantsSheet
+        participants={poll?.participants ?? []}
+        totalParticipants={poll?.totalParticipants ?? 0}
+      />
+    </Sheet>
   );
 }
 

@@ -36,7 +36,7 @@ function PollInfo({ poll }: PollInfoProps) {
   return (
     <section
       aria-label="Poll information"
-      className="rounded-xl border border-border bg-card p-5 text-card-foreground shadow-[0_3px_6px_-4px_rgba(15,23,42,0.16)] sm:p-6 dark:shadow-[0_3px_6px_-4px_rgba(0,0,0,0.5)]"
+      className="min-w-0 rounded-xl border border-border bg-card p-5 text-card-foreground shadow-[0_3px_6px_-4px_rgba(15,23,42,0.16)] sm:p-6 dark:shadow-[0_3px_6px_-4px_rgba(0,0,0,0.5)]"
     >
       <div className="flex justify-end">
         <StatusBadge status={poll.status} />
@@ -61,12 +61,16 @@ function PollInfo({ poll }: PollInfoProps) {
               <span className="min-w-0 text-sm font-medium break-words text-foreground">
                 {option.text}
               </span>
-              <span className="shrink-0 text-sm text-muted-foreground tabular-nums md:row-span-2 md:self-center">
+              <span className="inline-flex shrink-0 items-center gap-2 text-sm text-muted-foreground tabular-nums md:col-start-2 md:row-start-2 md:h-2 md:justify-end md:self-center md:whitespace-nowrap">
                 <span className="font-semibold text-foreground">
                   {percentage.toFixed(1)}%
-                </span>{" "}
-                · {option.votes.toLocaleString()}{" "}
-                {option.votes === 1 ? "vote" : "votes"}
+                </span>
+                <span>
+                  <span className="font-semibold text-[#2563EB]">
+                    {option.votes.toLocaleString()}
+                  </span>{" "}
+                  {option.votes === 1 ? "vote" : "votes"}
+                </span>
               </span>
 
               <div
