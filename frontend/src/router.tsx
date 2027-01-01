@@ -23,7 +23,17 @@ const routeTree = rootRoute.addChildren([
   pollsRouteTree,
 ]);
 
-export const router = createRouter({ routeTree });
+type RouterContext = {
+  auth: {
+    isAuthenticated: Boolean;
+    isLoading: Boolean;
+  };
+};
+
+export const router = createRouter({
+  routeTree,
+  context: { auth: undefined! } as RouterContext,
+});
 
 declare module "@tanstack/react-router" {
   interface Register {

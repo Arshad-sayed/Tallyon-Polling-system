@@ -1,7 +1,6 @@
 import { StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "@tanstack/react-router";
-import { router } from "./router.tsx";
 
 import "./index.css";
 import "./lib/transitions-ui-generation/ui-generation.css";
@@ -13,6 +12,8 @@ import {
   useSoundVolume,
 } from "./components/ui/sound.tsx";
 import { SoundProvider } from "./lib/sound";
+import { router } from "./router.tsx";
+import { AuthProvider, useAuth } from "./auth/AuthContext.tsx";
 
 function BeuiSoundBridge({ children }: { children: ReactNode }) {
   const muted = useSoundMuted();
@@ -25,12 +26,20 @@ function BeuiSoundBridge({ children }: { children: ReactNode }) {
   );
 }
 
+function AppRouter() {
+  const auth = useAuth();
+
+  return <RouterProvider router={router} context={{ auth }} />;
+}
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <SoundEffects>
       <BeuiSoundBridge>
         <SmoothScroll>
-          <RouterProvider router={router} />
+          <AuthProvider>
+             <AppRouter />
+          </AuthProvider>
         </SmoothScroll>
       </BeuiSoundBridge>
     </SoundEffects>
