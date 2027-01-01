@@ -8,16 +8,29 @@ import FAQ from "./components/landing/FAQ";
 import Footer from "./components/landing/Footer";
 import { GardenButterfliesBackground } from "./components/landing/GardenButterfliesBackground";
 import Hero from "./components/landing/Hero";
+import { useAuth } from "./auth/AuthContext";
+import { loginWithAuthbase } from "./auth/auth.utils";
 
 function App() {
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
 
   return (
     <main>
-      <Hero onCreatePoll={() => navigate({ to: "/dashboard" })} />
+      <Hero
+        onCreatePoll={() => {
+          if (isAuthenticated) {
+            navigate({ to: "/dashboard" });
+          } else {
+            loginWithAuthbase();
+          }
+        }}
+      />
       <div className="relative flow-root">
         <CloudBackground />
-        <CallToAction className="absolute inset-0 mt-5" />
+        <CallToAction onCreatePoll={()=> {
+          
+        }} className="absolute inset-0 mt-5" />
       </div>
       <FAQ />
       <Footer />

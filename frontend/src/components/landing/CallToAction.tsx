@@ -5,13 +5,12 @@ import { cn } from "@/lib/utils";
 import GreenMascot from "./mascots/GreenMascot";
 import PurpleMascot from "./mascots/PurpleMascot";
 
-const CREATE_POLL_HREF = "#create-poll";
-
 type CallToActionProps = {
   className?: string;
+  onCreatePoll: () => void;
 };
 
-function CallToAction({ className }: CallToActionProps) {
+function CallToAction({ className, onCreatePoll }: CallToActionProps) {
   const reducedMotion = Boolean(useReducedMotion());
 
   const animateMascot = reducedMotion ? { y: 0 } : { y: [0, -8, 0] };
@@ -62,13 +61,14 @@ function CallToAction({ className }: CallToActionProps) {
           <span className="block whitespace-nowrap">a vote.</span>
         </h2>
 
-        <a
-          href={CREATE_POLL_HREF}
+        <button
+          type="button"
+          onClick={onCreatePoll}
           className="font-primary absolute top-[82%] left-1/2 z-20 inline-flex -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-2 rounded-[4px] bg-[#FFD43B] px-[22px] py-[14px] text-[16px] leading-none font-semibold tracking-[-0.01em] text-[#0A0A0A] transition-colors duration-200 hover:bg-[#FFDF66] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFD43B] md:top-[87%] md:px-5 md:py-3 md:text-[15px]"
         >
           <span aria-hidden="true" className="size-2 shrink-0 bg-black" />
           Create poll
-        </a>
+        </button>
       </div>
     </section>
   );
