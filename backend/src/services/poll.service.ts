@@ -1,4 +1,4 @@
-import { and, eq, lte, count } from "drizzle-orm";
+import { and, eq, lte, count, inArray } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { polls, participants, pollsOptions, votes } from "../db/schema.js";
 
@@ -125,4 +125,78 @@ export const getAdminPollStats = async (adminId: string) => {
   }
 
   return stats;
+};
+
+export const getAdminPollResults = async (pollIds: string[]) => {
+  if (pollIds.length === 0) return [];
+
+  const [participantCounts, voteCounts, optionVoteCounts, options] =
+    await Promise.all([
+      db
+        .select({ pollId: participants.pollId, total: count() })
+        .from(participants)
+        .where(inArray(participants.pollId, pollIds))
+        .groupBy(participants.pollId),
+
+      db
+        .select({
+          pollId: votes.pollId,
+          total: count(),
+        })
+        .from(votes)
+        .where(inArray(votes.pollId, pollIds))
+        .groupBy(votes.pollId),
+
+      db
+        .select({
+          pollId: votes.pollId,
+          optionId: votes.optionId,
+          total: count(),
+        })
+        .from(votes)
+        .where(inArray(votes.pollId, pollIds))
+        .groupBy(votes.pollId, votes.optionId),
+
+      db
+        .select({
+          id: pollsOptions.id,
+          pollId: pollsOptions.pollId,
+          text: pollsOptions.optionText,
+        })
+        .from(pollsOptions)
+        .where(inArray(pollsOptions.pollId, pollIds)),
+    ]);
+
+  return pollIds.map((pollId) => {
+    const totalParticipants =
+      participantCounts.find((item) => item.pollId === pollId)?.total ?? 0;
+
+    const totalVotes =
+      voteCounts.find((item) => item.pollId === pollId)?.total ?? 0;
+
+    const pollsOptions = options
+      .filter((option) => option.pollId === pollId)
+      .map((option) => {
+        const votes =
+          optionVoteCounts.find(
+            (item) => item.pollId === pollId && item.optionId === option.id,
+          )?.total ?? 0;
+
+        return {
+          ...option,
+          votes,
+          percentage:
+            totalVotes === 0
+              ? 0
+              : Number(((votes / totalVotes) * 100).toFixed(2)),
+        };
+      });
+
+    return {
+      pollId,
+      totalParticipants,
+      totalVotes,
+      options: pollsOptions,
+    };
+  });
 };

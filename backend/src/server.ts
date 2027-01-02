@@ -31,6 +31,8 @@ app.use(
     limit: 100,
     standardHeaders: "draft-8",
     legacyHeaders: false,
+    skip: (req) =>
+      req.path === "/api/auth/callback" || req.path === "/api/auth/login",
     message: {
       success: false,
       message: "Too many requests. Please try again later.",

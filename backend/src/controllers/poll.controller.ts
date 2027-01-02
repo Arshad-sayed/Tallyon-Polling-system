@@ -24,6 +24,7 @@ import {
   getPollResults,
   getAdminPollStats,
   getTotalParticipants,
+  getAdminPollResults,
 } from "../services/poll.service.js";
 
 import { findParticipantById } from "../services/participant.service.js";
@@ -103,9 +104,24 @@ export const getAdminPolls = async (req: Request, res: Response) => {
       .from(polls)
       .where(eq(polls.adminId, adminId));
 
+    const pollResults = await getAdminPollResults(
+      adminPolls.map((poll) => poll.id),
+    );
+
+    const pollsWithResulst = adminPolls.map((poll) => {
+      const results = pollResults.find((item) => item.pollId === poll.id);
+
+      return {
+        ...poll,
+        totalParticipants: results?.totalParticipants ?? 0,
+        totalVotes: results?.totalVotes ?? 0,
+        options: results?.options ?? [],
+      };
+    });
+
     return res.status(200).json({
       success: true,
-      polls: adminPolls,
+      polls: pollsWithResulst,
     });
   } catch (error) {
     console.error("Get admin polls error:", error);
