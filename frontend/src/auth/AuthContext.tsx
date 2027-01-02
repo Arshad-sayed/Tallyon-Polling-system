@@ -14,6 +14,7 @@ type AuthContextType = {
   isAuthenticated: boolean;
   isLoading: boolean;
   logout: () => Promise<void>;
+  setUnauthenticated: () => void;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -53,6 +54,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.location.href = import.meta.env.VITE_FRONTEND_URL;
   };
 
+  const handleUnauthenticated = () => {
+    setUserId(null);
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -60,6 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAuthenticated: Boolean(userId),
         isLoading,
         logout: handleLogout,
+        setUnauthenticated: handleUnauthenticated,
       }}
     >
       {children}

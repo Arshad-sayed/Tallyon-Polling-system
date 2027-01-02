@@ -2,8 +2,6 @@ import { StrictMode, type ReactNode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "@tanstack/react-router";
 
-
-
 import "./index.css";
 import "./lib/transitions-ui-generation/ui-generation.css";
 import "./lib/transitions-ui-generation/text-image-generation.css";
@@ -17,6 +15,7 @@ import { SoundProvider } from "./lib/sound";
 import { router } from "./router.tsx";
 import { AuthProvider, useAuth } from "./auth/AuthContext.tsx";
 import { NotificationViewport } from "./components/ui/notification-popup";
+import { notifyError } from "@/lib/notifications";
 
 function BeuiSoundBridge({ children }: { children: ReactNode }) {
   const muted = useSoundMuted();
@@ -36,7 +35,20 @@ function AppRouter() {
     router.invalidate();
   }, [auth.isAuthenticated, auth.isLoading]);
 
+  useEffect(() => {
+    const handleSessionExpired = () => {
+      if (auth.isAuthenticated) {
+        notifyError("Your session has Expired, please log in again ");
+        auth.setUnauthenticated();
+      }
+    };
 
+    window.addEventListener("auth:unauthorized", handleSessionExpired);
+
+    return () => {
+      window.removeEventListener("auth:unauthorized", handleSessionExpired);
+    };
+  }, [auth.isAuthenticated, auth.setUnauthenticated]);
 
   return <RouterProvider router={router} context={{ auth }} />;
 }

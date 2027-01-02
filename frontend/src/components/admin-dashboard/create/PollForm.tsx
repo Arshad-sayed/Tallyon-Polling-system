@@ -8,6 +8,10 @@ import { useSound } from "@/lib/sound";
 import { errorSound } from "@/lib/sounds/error";
 import { cn } from "@/lib/utils";
 
+import { createPoll } from "@/polls/polls.api";
+import { getApiErrorMessage, isNotifiedApiError } from "@/lib/api-error";
+import { notifyError } from "@/lib/notifications";
+
 const MIN_DURATION = 120;
 const MAX_DURATION = 300;
 const DEFAULT_DURATION = "180";
@@ -137,7 +141,7 @@ function PollForm() {
     if (message) playErrorSound();
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     if (!submitApprovedRef.current) return;
@@ -157,9 +161,19 @@ function PollForm() {
       options: [values.option1.trim(), values.option2.trim()],
     };
 
-    // API integration is intentionally not implemented yet.
-    console.log("Create poll payload:", payload);
-    submitSucceededRef.current = true;
+    try {
+      const response = await createPoll(payload);
+      submitSucceededRef.current = true;
+      return response;
+    } catch (error) {
+      if (!isNotifiedApiError(error)) {
+        notifyError(
+          getApiErrorMessage(error, "Unable to create poll, please try again"),
+        );
+      }
+    }
+    playErrorSound();
+    return;
   };
 
   const handleConfirm = () => {
@@ -274,9 +288,7 @@ function PollForm() {
                     type="text"
                     required
                     value={values[field]}
-                    onChange={(event) =>
-                      updateField(field, event.target.value)
-                    }
+                    onChange={(event) => updateField(field, event.target.value)}
                     onBlur={() => validateField(field)}
                     aria-invalid={errors[field] ? true : undefined}
                     aria-describedby={
@@ -320,7 +332,9 @@ function PollForm() {
                 step={1}
                 value={rangeValue}
                 aria-label="Poll duration in seconds"
-                onChange={(event) => updateField("duration", event.target.value)}
+                onChange={(event) =>
+                  updateField("duration", event.target.value)
+                }
                 className="h-2 min-w-0 flex-1 cursor-pointer accent-foreground"
               />
               <div className="relative w-24 shrink-0">
