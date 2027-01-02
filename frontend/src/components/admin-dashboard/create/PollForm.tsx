@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useReducedMotion, type Variants } from "motion/react";
 
@@ -8,7 +8,7 @@ import { useSound } from "@/lib/sound";
 import { errorSound } from "@/lib/sounds/error";
 import { cn } from "@/lib/utils";
 
-import { createPoll } from "@/polls/polls.api";
+import { createPoll, type CreatePollPayload } from "@/polls/polls.api";
 import { getApiErrorMessage, isNotifiedApiError } from "@/lib/api-error";
 import { notifyError } from "@/lib/notifications";
 
@@ -38,12 +38,6 @@ interface PollFormValues {
 type PollField = keyof PollFormValues;
 
 type PollFormErrors = Partial<Record<PollField, string>>;
-
-interface CreatePollPayload {
-  question: string;
-  duration: number;
-  options: [string, string];
-}
 
 const initialValues: PollFormValues = {
   question: "",
@@ -98,19 +92,6 @@ function PollForm() {
   const prefersReducedMotion = useReducedMotion();
   const playErrorSound = useSound(errorSound);
   const navigate = useNavigate();
-  const formRef = useRef<HTMLFormElement>(null);
-  const submitApprovedRef = useRef(false);
-  const submitSucceededRef = useRef(false);
-  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (redirectTimerRef.current) {
-        clearTimeout(redirectTimerRef.current);
-        redirectTimerRef.current = null;
-      }
-    };
-  }, []);
 
   const updateField = (field: PollField, value: string) => {
     const nextValues = { ...values, [field]: value };
@@ -141,18 +122,13 @@ function PollForm() {
     if (message) playErrorSound();
   };
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-
-    if (!submitApprovedRef.current) return;
-
-    submitSucceededRef.current = false;
-
+  const handleConfirm = async () => {
     const { errors: nextErrors, duration } = validate(values);
     setErrors(nextErrors);
+
     if (Object.keys(nextErrors).length > 0) {
       playErrorSound();
-      return;
+      return false;
     }
 
     const payload: CreatePollPayload = {
@@ -163,48 +139,24 @@ function PollForm() {
 
     try {
       const response = await createPoll(payload);
-      submitSucceededRef.current = true;
-      return response;
+      const pollId = response?.poll?.id;
+
+      if (!pollId) {
+        throw new Error("poll id is missing from server response ");
+      }
+
+      await navigate({ to: "/dashboard/polls/$pollId", params: { pollId } });
+      return true;
     } catch (error) {
       if (!isNotifiedApiError(error)) {
         notifyError(
-          getApiErrorMessage(error, "Unable to create poll, please try again"),
+          getApiErrorMessage(error, "Unable to create poll. Please try again."),
         );
       }
-    }
-    playErrorSound();
-    return;
-  };
 
-  const handleConfirm = () => {
-    if (redirectTimerRef.current) return true;
-
-    const { errors: nextErrors } = validate(values);
-    setErrors(nextErrors);
-
-    if (Object.keys(nextErrors).length > 0) {
       playErrorSound();
       return false;
     }
-
-    submitApprovedRef.current = true;
-    try {
-      formRef.current?.requestSubmit();
-    } catch {
-      submitSucceededRef.current = false;
-    } finally {
-      submitApprovedRef.current = false;
-    }
-
-    if (!submitSucceededRef.current) return false;
-    if (redirectTimerRef.current) return true;
-
-    redirectTimerRef.current = setTimeout(() => {
-      redirectTimerRef.current = null;
-      navigate({ to: "/dashboard" });
-    }, 2000);
-
-    return true;
   };
 
   const parsedDuration = Number(values.duration);
@@ -234,9 +186,7 @@ function PollForm() {
         </TextAnimate>
 
         <form
-          ref={formRef}
           noValidate
-          onSubmit={handleSubmit}
           className="mt-6 rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-sm sm:p-6"
         >
           <div>
